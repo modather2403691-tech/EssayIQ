@@ -1,125 +1,130 @@
+
+<?php
+session_start();
+
+$userRole = $_SESSION['user_role'] ?? $_SESSION['role'] ?? '';
+
+if (empty($_SESSION['user_id']) || $userRole !== 'instructor') {
+    header('Location: ../auth/login.php');
+    exit;
+}
+
+mysqli_report(MYSQLI_REPORT_OFF);
+
+$db = new mysqli('localhost', 'root', '', 'essayiq');
+
+if ($db->connect_error) {
+    die('Could not connect to the EssayIQ database.');
+}
+
+$db->set_charset('utf8mb4');
+
+$instructorId = (int) $_SESSION['user_id'];
+$courses = [];
+$error = '';
+
+$stmt = $db->prepare(
+    "SELECT id, course_name, description
+     FROM courses
+     WHERE instructor_id = ?
+     ORDER BY id DESC"
+);
+
+if (!$stmt) {
+    $error = 'Could not load courses.';
+} else {
+    $stmt->bind_param('i', $instructorId);
+
+    if ($stmt->execute()) {
+        $courses = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    } else {
+        $error = 'Could not load courses.';
+    }
+
+    $stmt->close();
+}
+
+$db->close();
+
+function course_h($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>EssayIQ - Instructor Courses</title>
-
     <link rel="stylesheet" href="../assets/css/instructor.css">
-
 </head>
-
 <body>
 
-    <nav class="navbar">
-        <div class="brand">
-            <img
-                src="../assets/images/EssayIQ AI Grading Logo.png"
-                alt="EssayIQ Logo"
-                class="brand-logo"
-                style="width: 120px; height: 50px; object-fit: contain; display: block;"
-            >
-        </div>
-        <div class="nav-links">
-            <a href="dashboard.php">Dashboard</a>
-            <a href="courses.php" class="active">Courses</a>
-            <a href="create-assignment.php">Assignments</a>
-            <a href="submissions.php">Submissions</a>
-            <a href="analytics.php">Analytics</a>
-            <a href="grading-criteria.php">Grading Criteria</a>
-            <a href="#">Logout</a>
-        </div>
-    </nav>
+<?php include __DIR__ . '/navbar.php'; ?>
 
+<main class="container">
 
-    <main class="container">
+    <section class="page-header">
+        <h1>My <span class="gradient-text">Courses</span></h1>
+        <p>Create and manage your courses.</p>
+    </section>
 
-        <!-- Page Header -->
-        <section class="page-header">
+    <?php if (isset($_GET['created'])): ?>
+        <p role="status">Course created successfully!</p>
+    <?php endif; ?>
 
-            <h1>
-                My <span class="gradient-text">Courses</span>
-            </h1>
+    <?php if ($error !== ''): ?>
+        <p role="alert"><?= course_h($error) ?></p>
+    <?php endif; ?>
 
-            <p>
-                Create and manage your courses.
-            </p>
+    <section class="course-grid">
 
-        </section>
+        <?php if ($courses): ?>
 
+            <?php foreach ($courses as $index => $course): ?>
 
-        <!-- Courses -->
-        <section class="course-grid">
+                <article class="course-card">
 
+                    <div class="course-icon">
+                        <?= $index % 2 === 0 ? '📚' : '✍️' ?>
+                    </div>
 
-            <!-- Course 1 -->
-            <div class="course-card">
+                    <h2><?= course_h($course['course_name']) ?></h2>
 
-                <div class="course-icon">
-                    📚
-                </div>
+                    <p><?= course_h($course['description']) ?></p>
 
-                <h2>
-                    Academic Writing
-                </h2>
+                    <a
+                        class="btn btn-primary"
+                        href="course.php?id=<?= (int) $course['id'] ?>"
+                    >
+                        View Course
+                    </a>
 
-                <p>
-                    A course focused on academic writing,
-                    essay structure, grammar, and argumentation.
-                </p>
+                </article>
 
-                <a href="#"
-                   class="btn btn-primary">
-                    View Course
-                </a>
+            <?php endforeach; ?>
 
-            </div>
+        <?php elseif ($error === ''): ?>
 
+            <article class="course-card">
+                <div class="course-icon">📚</div>
+                <h2>No courses yet</h2>
+                <p>Create your first course to get started.</p>
+            </article>
 
-            <!-- Course 2 -->
-            <div class="course-card">
+        <?php endif; ?>
 
-                <div class="course-icon">
-                    ✍️
-                </div>
+    </section>
 
-                <h2>
-                    English Composition
-                </h2>
+    <section class="create-course">
+        <a href="create-course.php" class="btn btn-ghost">
+            + Create New Course
+        </a>
+    </section>
 
-                <p>
-                    A course designed to improve students'
-                    writing, organization, and communication skills.
-                </p>
-
-                <a href="#"
-                   class="btn btn-primary">
-                    View Course
-                </a>
-
-            </div>
-
-
-        </section>
-
-
-        <!-- Create Course -->
-        <section class="create-course">
-
-            <a href="#"
-               class="btn btn-ghost">
-                + Create New Course
-            </a>
-
-        </section>
-
-
-    </main>
+</main>
 
 </body>
-
 </html>

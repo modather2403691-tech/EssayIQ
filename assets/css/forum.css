@@ -11,7 +11,6 @@ body {
     min-height: 100vh;
 }
 
-
 /* =========================
    NAVBAR
 ========================= */
@@ -21,18 +20,13 @@ body {
     top: 0;
     left: 0;
     right: 0;
-
     z-index: 100;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     padding: 18px 5%;
-
     background: rgba(5, 8, 22, 0.9);
-
-    border-bottom: 1px solid rgba(255,255,255,0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .forum-brand {
@@ -44,14 +38,10 @@ body {
 .forum-logo {
     width: 42px;
     height: 42px;
-
     display: grid;
     place-items: center;
-
     border-radius: 12px;
-
     background: rgba(34, 211, 238, 0.15);
-
     font-size: 22px;
 }
 
@@ -85,30 +75,21 @@ body {
     color: white;
 }
 
-
 /* =========================
-   MAIN
+   FORUM MAIN PAGE
 ========================= */
 
 .forum-container {
     width: min(900px, 92%);
-
     margin: auto;
-
     padding-top: 130px;
     padding-bottom: 70px;
 }
-
-
-/* =========================
-   HEADER
-========================= */
 
 .forum-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-
     margin-bottom: 30px;
 }
 
@@ -125,54 +106,29 @@ body {
     color: #9aa4cf;
 }
 
-
-/* =========================
-   BUTTON
-========================= */
-
 .new-post-btn {
     padding: 12px 20px;
-
     border: none;
     border-radius: 10px;
-
-    background: linear-gradient(
-        135deg,
-        #22d3ee,
-        #3b82f6
-    );
-
+    background: linear-gradient(135deg, #22d3ee, #3b82f6);
     color: white;
-
     font-weight: 600;
-
     cursor: pointer;
 }
-
-
-/* =========================
-   TOOLS
-========================= */
 
 .forum-tools {
     display: flex;
     gap: 12px;
-
     margin-bottom: 25px;
 }
 
 .forum-tools input,
 .forum-tools select {
     padding: 13px 15px;
-
     border-radius: 10px;
-
-    border: 1px solid rgba(255,255,255,0.12);
-
-    background: rgba(255,255,255,0.05);
-
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
     color: white;
-
     outline: none;
 }
 
@@ -184,11 +140,6 @@ body {
     width: 170px;
 }
 
-
-/* =========================
-   POSTS
-========================= */
-
 .posts-list {
     display: flex;
     flex-direction: column;
@@ -197,48 +148,33 @@ body {
 
 .forum-post {
     padding: 22px;
-
     border-radius: 16px;
-
-    background: rgba(255,255,255,0.04);
-
-    border: 1px solid rgba(255,255,255,0.12);
-
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     transition: 0.25s;
 }
 
 .forum-post:hover {
-    border-color: rgba(34,211,238,0.4);
-
+    border-color: rgba(34, 211, 238, 0.4);
     transform: translateY(-2px);
 }
-
-
-/* USER */
 
 .post-user {
     display: flex;
     align-items: center;
     gap: 12px;
-
     margin-bottom: 18px;
 }
 
 .avatar {
     width: 42px;
     height: 42px;
-
     border-radius: 50%;
-
     display: grid;
     place-items: center;
-
     background: #dbeafe;
-
     color: #172554;
-
     font-weight: 700;
-
     font-size: 13px;
 }
 
@@ -248,16 +184,10 @@ body {
 
 .post-user span {
     display: block;
-
     margin-top: 4px;
-
     color: #9aa4cf;
-
     font-size: 12px;
 }
-
-
-/* CONTENT */
 
 .post-top {
     margin-bottom: 10px;
@@ -265,67 +195,47 @@ body {
 
 .post-category {
     display: inline-block;
-
     padding: 5px 10px;
-
     border-radius: 999px;
-
-    background: rgba(59,130,246,0.15);
-
+    background: rgba(59, 130, 246, 0.15);
     color: #60a5fa;
-
     font-size: 11px;
 }
 
 .post-category.discussion {
     color: #c084fc;
-
-    background: rgba(139,92,246,0.15);
+    background: rgba(139, 92, 246, 0.15);
 }
 
 .post-content h2 {
     font-size: 18px;
-
     margin-bottom: 10px;
 }
 
 .post-content p {
     color: #c2c8df;
-
     line-height: 1.6;
-
     font-size: 14px;
 }
-
-
-/* FOOTER */
 
 .post-footer {
     display: flex;
     justify-content: space-between;
-
     margin-top: 20px;
-
     padding-top: 15px;
-
-    border-top: 1px solid rgba(255,255,255,0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .post-action {
     color: #c2c8df;
-
     text-decoration: none;
-
     font-size: 13px;
 }
 
 .like-btn {
     background: none;
-
     border: none;
-
     color: #c2c8df;
-
     cursor: pointer;
 }
 
@@ -333,11 +243,439 @@ body {
     color: #22d3ee;
 }
 
+/* =========================
+   SHARED LOGO
+========================= */
 
-/* MOBILE */
+.forum-brand-logo {
+    width: 120px;
+    height: 50px;
+    object-fit: contain;
+    display: block;
+}
+
+/* =========================
+   POST DETAILS PAGE
+========================= */
+
+.post-page-container {
+    width: min(850px, 92%);
+    margin: auto;
+    padding-top: 125px;
+    padding-bottom: 70px;
+}
+
+.back-to-forum {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #9aa4cf;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.back-to-forum:hover {
+    color: #22d3ee;
+}
+
+.discussion-card {
+    padding: 28px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.discussion-category {
+    display: inline-block;
+    margin-bottom: 15px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.discussion-card h1 {
+    font-size: 27px;
+    margin-bottom: 14px;
+}
+
+.discussion-text {
+    color: #c2c8df;
+    line-height: 1.7;
+    font-size: 15px;
+}
+
+.discussion-actions {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: #9aa4cf;
+    font-size: 13px;
+}
+
+.discussion-like-btn {
+    background: none;
+    border: none;
+    color: #c2c8df;
+    cursor: pointer;
+}
+
+.discussion-like-btn:hover {
+    color: #22d3ee;
+}
+
+/* =========================
+   REPLIES
+========================= */
+
+.replies-section {
+    margin-top: 30px;
+}
+
+.replies-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.replies-header h2 {
+    font-size: 20px;
+}
+
+.replies-header span {
+    color: #9aa4cf;
+    font-size: 13px;
+}
+
+.reply-card {
+    position: relative;
+    padding: 22px;
+    margin-bottom: 15px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.reply-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.reply-user strong {
+    display: block;
+}
+
+.reply-user span {
+    display: block;
+    margin-top: 4px;
+    color: #9aa4cf;
+    font-size: 12px;
+}
+
+.reply-card p {
+    color: #cbd1e5;
+    line-height: 1.7;
+    font-size: 14px;
+    padding-right: 30px;
+}
+
+.instructor-reply {
+    border-color: rgba(34, 211, 238, 0.30);
+    background: rgba(34, 211, 238, 0.045);
+}
+
+.instructor-avatar {
+    background: rgba(34, 211, 238, 0.15);
+    color: #22d3ee;
+}
+
+.instructor-label {
+    color: #22d3ee !important;
+    font-weight: 600;
+}
+
+.reply-like-btn {
+    position: absolute;
+    right: 20px;
+    bottom: 18px;
+    background: none;
+    border: none;
+    color: #9aa4cf;
+    cursor: pointer;
+}
+
+.reply-like-btn:hover {
+    color: #22d3ee;
+}
+
+/* =========================
+   WRITE A REPLY
+========================= */
+
+.write-reply-section {
+    margin-top: 30px;
+    padding: 25px;
+    border-radius: 17px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.write-reply-section h2 {
+    font-size: 20px;
+    margin-bottom: 7px;
+}
+
+.write-reply-section > p {
+    color: #9aa4cf;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.write-reply-section textarea {
+    width: 100%;
+    min-height: 120px;
+    resize: vertical;
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(5, 8, 22, 0.7);
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.write-reply-section textarea:focus {
+    border-color: rgba(34, 211, 238, 0.5);
+}
+
+.reply-form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 15px;
+}
+
+#replyMessage {
+    color: #4ade80;
+    font-size: 13px;
+}
+
+.submit-reply-btn {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #22d3ee, #3b82f6);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.submit-reply-btn:hover {
+    transform: translateY(-2px);
+}
+
+/* =========================
+   CREATE POST PAGE
+========================= */
+
+body.create-post-page {
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 85% 20%, rgba(91, 33, 182, 0.2), transparent 38%),
+        radial-gradient(ellipse at 12% 72%, rgba(8, 145, 178, 0.16), transparent 42%),
+        #050816;
+}
+
+/* Make the form area stretch across the screen. */
+.create-post-page .post-page-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 145px 32px 80px;
+}
+
+.create-post-page .back-to-forum {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+    color: #aab6d8;
+    font-size: 15px;
+    text-decoration: none;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.create-post-page .back-to-forum:hover {
+    color: #67e8f9;
+    transform: translateX(-3px);
+}
+
+/* Give the create-post card the full available width. */
+.create-post-page .create-post-card {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    margin: 0;
+    padding: 40px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 24px;
+    background:
+        radial-gradient(ellipse at top left, rgba(34, 211, 238, 0.12), transparent 45%),
+        linear-gradient(140deg, rgba(19, 30, 50, 0.98), rgba(22, 21, 42, 0.98));
+    box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.create-post-page .create-post-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 40px;
+    width: 110px;
+    height: 3px;
+    border-radius: 0 0 5px 5px;
+    background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+}
+
+.create-post-page .create-post-card h1 {
+    margin: 0 0 10px;
+    color: #eef2ff;
+    font-size: clamp(30px, 4vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.8px;
+}
+
+.create-post-page .create-post-card > p {
+    margin: 0 0 30px;
+    color: #aab6d8;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* Stack each label and field vertically, and use all the card width. */
+.create-post-page .create-post-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.create-post-page .create-post-form label {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    color: #e4eaff;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* Make the title and category fields fill the form width. */
+.create-post-page .create-post-form input,
+.create-post-page .create-post-form select {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-height: 58px;
+    padding: 15px 18px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 13px;
+    background: rgba(5, 8, 22, 0.78);
+    color: #eef2ff;
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.create-post-page .create-post-form select,
+.create-post-page .create-post-form select option {
+    background-color: #0a1024;
+    color: #eef2ff;
+}
+
+/* Make the post text area wide and comfortable for writing. */
+.create-post-page .create-post-form textarea {
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-height: 280px;
+    padding: 16px 18px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 13px;
+    background: rgba(5, 8, 22, 0.78);
+    color: #eef2ff;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.create-post-page .create-post-form input:focus,
+.create-post-page .create-post-form select:focus,
+.create-post-page .create-post-form textarea:focus {
+    border-color: #22d3ee;
+    background: rgba(5, 8, 22, 0.95);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12);
+}
+
+/* Keep Publish and Cancel side by side on wide screens. */
+.create-post-page .create-post-form button.new-post-btn {
+    align-self: flex-start;
+    min-height: 50px;
+    margin-top: 14px;
+    padding: 0 25px;
+    border: 0;
+    border-radius: 13px;
+    background: linear-gradient(120deg, #22d3ee, #3b82f6 55%, #8b5cf6);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(59, 130, 246, 0.22);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.create-post-page .create-post-form button.new-post-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 15px 32px rgba(59, 130, 246, 0.34);
+}
+
+.create-post-page .create-post-form .forum-cancel {
+    align-self: flex-start;
+    margin-top: 4px;
+    padding: 14px 21px;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 13px;
+    color: #c5cee5;
+    text-align: center;
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.create-post-page .create-post-form .forum-cancel:hover {
+    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.07);
+    color: #67e8f9;
+}
+
+/* =========================
+   RESPONSIVE LAYOUT
+========================= */
 
 @media (max-width: 700px) {
-
     .forum-header {
         flex-direction: column;
         align-items: flex-start;
@@ -356,383 +694,6 @@ body {
         display: none;
     }
 
-}
-.forum-brand-logo {
-    width: 120px;
-    height: 50px;
-    object-fit: contain;
-    display: block;
-}
-
-/* =========================
-   POST PAGE
-========================= */
-
-.post-page-container {
-    width: min(850px, 92%);
-
-    margin: auto;
-
-    padding-top: 125px;
-    padding-bottom: 70px;
-}
-
-
-/* Back */
-
-.back-to-forum {
-    display: inline-block;
-
-    margin-bottom: 20px;
-
-    color: #9aa4cf;
-
-    text-decoration: none;
-
-    font-size: 14px;
-}
-
-.back-to-forum:hover {
-    color: #22d3ee;
-}
-
-
-/* =========================
-   DISCUSSION CARD
-========================= */
-
-.discussion-card {
-    padding: 28px;
-
-    border-radius: 18px;
-
-    background: rgba(255,255,255,0.04);
-
-    border: 1px solid rgba(255,255,255,0.12);
-
-    box-shadow:
-        0 20px 50px rgba(0,0,0,0.25);
-}
-
-
-.discussion-category {
-    display: inline-block;
-
-    margin-bottom: 15px;
-
-    padding: 6px 12px;
-
-    border-radius: 999px;
-
-    background: rgba(59,130,246,0.15);
-
-    color: #60a5fa;
-
-    font-size: 11px;
-
-    font-weight: 600;
-}
-
-
-.discussion-card h1 {
-    font-size: 27px;
-
-    margin-bottom: 14px;
-}
-
-
-.discussion-text {
-    color: #c2c8df;
-
-    line-height: 1.7;
-
-    font-size: 15px;
-}
-
-
-.discussion-actions {
-    display: flex;
-
-    align-items: center;
-
-    gap: 25px;
-
-    margin-top: 22px;
-
-    padding-top: 18px;
-
-    border-top: 1px solid rgba(255,255,255,0.08);
-
-    color: #9aa4cf;
-
-    font-size: 13px;
-}
-
-
-.discussion-like-btn {
-    background: none;
-
-    border: none;
-
-    color: #c2c8df;
-
-    cursor: pointer;
-}
-
-
-.discussion-like-btn:hover {
-    color: #22d3ee;
-}
-
-
-/* =========================
-   REPLIES
-========================= */
-
-.replies-section {
-    margin-top: 30px;
-}
-
-
-.replies-header {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: space-between;
-
-    margin-bottom: 18px;
-}
-
-
-.replies-header h2 {
-    font-size: 20px;
-}
-
-
-.replies-header span {
-    color: #9aa4cf;
-
-    font-size: 13px;
-}
-
-
-.reply-card {
-    position: relative;
-
-    padding: 22px;
-
-    margin-bottom: 15px;
-
-    border-radius: 15px;
-
-    background: rgba(255,255,255,0.035);
-
-    border: 1px solid rgba(255,255,255,0.10);
-}
-
-
-.reply-user {
-    display: flex;
-
-    align-items: center;
-
-    gap: 12px;
-
-    margin-bottom: 15px;
-}
-
-
-.reply-user strong {
-    display: block;
-}
-
-
-.reply-user span {
-    display: block;
-
-    margin-top: 4px;
-
-    color: #9aa4cf;
-
-    font-size: 12px;
-}
-
-
-.reply-card p {
-    color: #cbd1e5;
-
-    line-height: 1.7;
-
-    font-size: 14px;
-
-    padding-right: 30px;
-}
-
-
-/* Instructor */
-
-.instructor-reply {
-    border-color: rgba(34,211,238,0.30);
-
-    background:
-        rgba(34,211,238,0.045);
-}
-
-
-.instructor-avatar {
-    background: rgba(34,211,238,0.15);
-
-    color: #22d3ee;
-}
-
-
-.instructor-label {
-    color: #22d3ee !important;
-
-    font-weight: 600;
-}
-
-
-/* Reply Like */
-
-.reply-like-btn {
-    position: absolute;
-
-    right: 20px;
-
-    bottom: 18px;
-
-    background: none;
-
-    border: none;
-
-    color: #9aa4cf;
-
-    cursor: pointer;
-}
-
-
-.reply-like-btn:hover {
-    color: #22d3ee;
-}
-
-
-/* =========================
-   WRITE REPLY
-========================= */
-
-.write-reply-section {
-    margin-top: 30px;
-
-    padding: 25px;
-
-    border-radius: 17px;
-
-    background: rgba(255,255,255,0.04);
-
-    border: 1px solid rgba(255,255,255,0.12);
-}
-
-
-.write-reply-section h2 {
-    font-size: 20px;
-
-    margin-bottom: 7px;
-}
-
-
-.write-reply-section > p {
-    color: #9aa4cf;
-
-    font-size: 13px;
-
-    margin-bottom: 18px;
-}
-
-
-.write-reply-section textarea {
-    width: 100%;
-
-    min-height: 120px;
-
-    resize: vertical;
-
-    padding: 15px;
-
-    border-radius: 12px;
-
-    border: 1px solid rgba(255,255,255,0.12);
-
-    background: rgba(5,8,22,0.7);
-
-    color: white;
-
-    font-family: inherit;
-
-    font-size: 14px;
-
-    outline: none;
-}
-
-
-.write-reply-section textarea:focus {
-    border-color: rgba(34,211,238,0.5);
-}
-
-
-.reply-form-footer {
-    display: flex;
-
-    align-items: center;
-
-    justify-content: space-between;
-
-    margin-top: 15px;
-}
-
-
-#replyMessage {
-    color: #4ade80;
-
-    font-size: 13px;
-}
-
-
-.submit-reply-btn {
-    padding: 11px 20px;
-
-    border: none;
-
-    border-radius: 10px;
-
-    background: linear-gradient(
-        135deg,
-        #22d3ee,
-        #3b82f6
-    );
-
-    color: white;
-
-    font-weight: 600;
-
-    cursor: pointer;
-
-    transition: 0.2s;
-}
-
-
-.submit-reply-btn:hover {
-    transform: translateY(-2px);
-}
-
-
-/* =========================
-   POST PAGE MOBILE
-========================= */
-
-@media (max-width: 700px) {
-
     .post-page-container {
         padding-top: 110px;
     }
@@ -747,9 +708,7 @@ body {
 
     .reply-form-footer {
         flex-direction: column;
-
         align-items: flex-start;
-
         gap: 12px;
     }
 
@@ -757,4 +716,23 @@ body {
         width: 100%;
     }
 
+    .create-post-page .post-page-container {
+        width: 100%;
+        padding: 120px 16px 50px;
+    }
+
+    .create-post-page .create-post-card {
+        padding: 30px 22px;
+        border-radius: 19px;
+    }
+
+    .create-post-page .create-post-card::before {
+        left: 22px;
+    }
+
+    .create-post-page .create-post-form button.new-post-btn,
+    .create-post-page .create-post-form .forum-cancel {
+        width: 100%;
+        text-align: center;
+    }
 }

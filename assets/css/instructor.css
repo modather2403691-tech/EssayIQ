@@ -1600,3 +1600,96 @@ a {
         height: 48px;
     }
 }
+/* =========================
+   CREATE COURSE PAGE
+========================= */
+
+/* Limit these styles to create-course.php. */
+.create-course-page .criteria-card {
+    max-width: 1050px;
+    margin-top: 28px;
+    padding: 38px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at top left, rgba(34, 211, 238, 0.1), transparent 42%),
+        linear-gradient(135deg, rgba(20, 31, 50, 0.96), rgba(26, 24, 48, 0.96));
+    box-shadow: 0 25px 65px rgba(0, 0, 0, 0.3);
+}
+
+/* Space and align each label with its field. */
+.create-course-page .criteria-card .form-group {
+    margin-bottom: 26px;
+}
+
+.create-course-page .criteria-card .form-group label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Give the course name and description fields the same appearance. */
+.create-course-page .criteria-card .form-group input,
+.create-course-page .criteria-card .form-group textarea {
+    display: block;
+    width: 100%;
+    padding: 15px 17px;
+    border: 1px solid var(--glass-border);
+    border-radius: 13px;
+    background: rgba(5, 8, 22, 0.78);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Make the title field tall enough to type comfortably. */
+.create-course-page .criteria-card .form-group input {
+    min-height: 54px;
+}
+
+/* Give the description box room for a longer explanation. */
+.create-course-page .criteria-card .form-group textarea {
+    min-height: 170px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+/* Highlight the field being edited. */
+.create-course-page .criteria-card .form-group input:focus,
+.create-course-page .criteria-card .form-group textarea:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.12);
+}
+
+/* Style the validation or database error. */
+.create-course-page .criteria-card p[role="alert"] {
+    margin-bottom: 22px;
+    padding: 13px 16px;
+    border: 1px solid rgba(248, 113, 113, 0.38);
+    border-radius: 12px;
+    background: rgba(248, 113, 113, 0.1);
+    color: #fecaca;
+    line-height: 1.5;
+}
+
+/* Keep Create and Cancel aligned and evenly spaced. */
+.create-course-page .criteria-card form > .btn {
+    margin-top: 8px;
+    margin-right: 8px;
+}
+
+/* Make the form card and buttons fit smaller screens. */
+@media (max-width: 700px) {
+    .create-course-page .criteria-card {
+        padding: 25px 20px;
+        border-radius: 19px;
+    }
+
+    .create-course-page .criteria-card form > .btn {
+        margin-bottom: 10px;
+    }
+}

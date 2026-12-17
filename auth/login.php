@@ -1,13 +1,29 @@
+
 <?php
 require_once __DIR__ . '/../includes/auth.php';
 essayiq_start_session();
 require_once __DIR__ . '/../includes/database.php';
 
-if (empty($_SESSION['login_csrf_token'])) {
-    $_SESSION['login_csrf_token'] = bin2hex(random_bytes(32));
+$error = "";
+
+// Redirect users who are already logged in.
+$destinations = [
+    "student" => "../student/dashboard.php",
+    "instructor" => "../instructor/dashboard.php",
+    "admin" => "../admin/dashboard.php"
+];
+
+if (
+    isset($_SESSION["user_id"], $_SESSION["user_role"]) &&
+    isset($destinations[$_SESSION["user_role"]])
+) {
+    header("Location: " . $destinations[$_SESSION["user_role"]]);
+    exit;
 }
 
-$error = "";
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
 if (isset($_GET["error"]) && $_GET["error"] === "role") {
     $error = "Your account role is not supported.";
@@ -16,67 +32,63 @@ if (isset($_GET["error"]) && $_GET["error"] === "role") {
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $email = trim($_POST["email"] ?? "");
-    $password = $_POST["password"] ?? "";
-    $csrfToken = (string) ($_SESSION['login_csrf_token'] ?? '');
-    $submittedToken = (string) ($_POST['csrf_token'] ?? '');
+    $csrfToken = (string) ($_SESSION['csrf_token'] ?? '');
+    $submittedToken = $_POST['csrf_token'] ?? '';
 
-    if ($csrfToken === '' || !hash_equals($csrfToken, $submittedToken)) {
-        $error = "Your session expired. Refresh the page and try again.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === "") {
-        $error = "Please enter a valid email and password.";
+    if ($csrfToken === '' || !is_string($submittedToken) || !hash_equals($csrfToken, $submittedToken)) {
+        $error = "Invalid request. Please refresh the page and try again.";
     } else {
-        $stmt = $conn->prepare(
-            "SELECT id, name, email, password, role, account_status,
-                    two_factor_secret_encrypted, two_factor_enabled_at
-             FROM users
-             WHERE email = ?
-             LIMIT 1"
-        );
+        $email = trim($_POST["email"] ?? "");
+        $password = $_POST["password"] ?? "";
 
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
-
-        if ($user && password_verify($password, $user["password"])) {
-            $role = strtolower(trim($user["role"]));
-
-            $destinations = [
-                "student" => "../student/dashboard.php",
-                "instructor" => "../instructor/dashboard.php",
-                "admin" => "../admin/dashboard.php"
-            ];
-
-            if (!isset($destinations[$role])) {
-                $error = "Your account role is not supported.";
-            } elseif ($role === 'admin' && $user['account_status'] !== 'active') {
-                $error = "This administrator account is not active.";
-            } elseif ($role === 'admin' && $user['two_factor_enabled_at'] !== null) {
-                session_regenerate_id(true);
-                $_SESSION = [
-                    'admin_2fa_pending_user_id' => (int) $user['id'],
-                    'admin_2fa_pending_since' => time(),
-                    'admin_2fa_pending_csrf' => bin2hex(random_bytes(32)),
-                ];
-                $stmt->close();
-                $conn->close();
-                header("Location: verify-2fa.php");
-                exit;
-            } else {
-                essayiq_establish_authenticated_session($user);
-                $stmt->close();
-                $conn->close();
-
-                header("Location: " . $destinations[$role]);
-                exit;
-            }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === "") {
+            $error = "Please enter a valid email and password.";
         } else {
-            $error = "Incorrect email or password.";
-        }
+            $stmt = $conn->prepare(
+                "SELECT id, name, email, password, role, account_status,
+                        two_factor_secret_encrypted, two_factor_enabled_at
+                 FROM users
+                 WHERE email = ?
+                 LIMIT 1"
+            );
 
-        $stmt->close();
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+
+            $result = $stmt->get_result();
+            $user = $result->fetch_assoc();
+
+            if ($user && password_verify($password, $user["password"])) {
+                $role = strtolower(trim($user["role"]));
+
+                if (!isset($destinations[$role])) {
+                    $error = "Your account role is not supported.";
+                } elseif ($role === 'admin' && $user['account_status'] !== 'active') {
+                    $error = "This administrator account is not active.";
+                } elseif ($role === 'admin' && $user['two_factor_enabled_at'] !== null) {
+                    session_regenerate_id(true);
+                    $_SESSION = [
+                        'admin_2fa_pending_user_id' => (int) $user['id'],
+                        'admin_2fa_pending_since' => time(),
+                        'admin_2fa_pending_csrf' => bin2hex(random_bytes(32)),
+                    ];
+                    $stmt->close();
+                    $conn->close();
+                    header("Location: verify-2fa.php");
+                    exit;
+                } else {
+                    essayiq_establish_authenticated_session($user);
+                    $stmt->close();
+                    $conn->close();
+                    header("Location: " . $destinations[$role]);
+                    exit;
+                }
+            } else {
+                $error = "Incorrect email or password.";
+            }
+
+            $stmt->close();
+        }
     }
 }
 
@@ -219,7 +231,7 @@ $conn->close();
             <?php endif; ?>
 
             <form method="POST" action="">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['login_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                 <label for="email">Email</label>
 
                 <div class="login-input">

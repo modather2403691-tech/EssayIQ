@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 essayiq_start_session();
 
+// Clear all session data.
 $_SESSION = [];
 
 if (ini_get('session.use_cookies')) {
@@ -12,6 +13,6 @@ if (ini_get('session.use_cookies')) {
 
 session_destroy();
 
-header("Location: /EssayIQ/auth/login.php");
+header("Location: login.php");
 exit;
 ?>
