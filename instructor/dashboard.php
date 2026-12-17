@@ -12,6 +12,7 @@ if (
 }
 
 require_once __DIR__ . "/../includes/db.php";
+
 if ($conn->connect_error) {
     die("Database connection failed.");
 }
@@ -27,7 +28,10 @@ $submissionCount = 0;
 $pendingReviews = 0;
 $courseCount = 0;
 
-// Total assignments created by this instructor
+$courses = [];
+$recentAssignments = [];
+
+// Total assignments
 $stmt = $conn->prepare(
     "SELECT COUNT(*) AS total
      FROM assignments
@@ -46,7 +50,7 @@ if ($stmt) {
     $stmt->close();
 }
 
-// Total submissions received by this instructor
+// Total submissions
 $stmt = $conn->prepare(
     "SELECT COUNT(*) AS total
      FROM submissions s
@@ -67,7 +71,7 @@ if ($stmt) {
     $stmt->close();
 }
 
-// Submissions waiting for review
+// Pending reviews
 $stmt = $conn->prepare(
     "SELECT COUNT(*) AS total
      FROM submissions s
@@ -89,44 +93,233 @@ if ($stmt) {
     $stmt->close();
 }
 
+// Total courses
+$stmt = $conn->prepare(
+    "SELECT COUNT(*) AS total
+     FROM courses
+     WHERE instructor_id = ?"
+);
+
+if ($stmt) {
+    $stmt->bind_param("i", $instructorId);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+    $row = $result->fetch_assoc();
+
+    $courseCount = (int) $row['total'];
+
+    $stmt->close();
+}
+
+// Get instructor's courses
+$stmt = $conn->prepare(
+    "SELECT id, course_name, course_code, description
+     FROM courses
+     WHERE instructor_id = ?
+     ORDER BY created_at DESC
+     LIMIT 5"
+);
+
+if ($stmt) {
+    $stmt->bind_param("i", $instructorId);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $courses[] = $row;
+    }
+
+    $stmt->close();
+}
+
+// Get recent assignments with their course names
+$stmt = $conn->prepare(
+    "SELECT
+        a.id,
+        a.title,
+        a.due_date,
+        a.created_at,
+        c.course_name
+     FROM assignments a
+     LEFT JOIN courses c ON a.course_id = c.id
+     WHERE a.instructor_id = ?
+     ORDER BY a.created_at DESC
+     LIMIT 5"
+);
+
+if ($stmt) {
+    $stmt->bind_param("i", $instructorId);
+    $stmt->execute();
+
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $recentAssignments[] = $row;
+    }
+
+    $stmt->close();
+}
+
 $conn->close();
+
+function e($value) {
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>EssayIQ | Dashboard</title>
+
     <link rel="stylesheet" href="../assets/css/instructor.css">
+
+    <style>
+        .dashboard-sections {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+            margin-top: 28px;
+        }
+
+        .dashboard-section {
+            min-width: 0;
+            padding: 24px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(14px);
+        }
+
+        .dashboard-section h2 {
+            margin-bottom: 20px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+        }
+
+        .section-link {
+            color: var(--cyan);
+            text-decoration: none;
+            font-size: .9rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .section-link:hover {
+            text-decoration: underline;
+        }
+
+        .dashboard-item {
+            padding: 16px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .dashboard-item:first-child {
+            padding-top: 0;
+        }
+
+        .dashboard-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .dashboard-item h3 {
+            margin: 0 0 7px;
+            font-size: 1rem;
+        }
+
+        .dashboard-item h3 a {
+            color: var(--text);
+            text-decoration: none;
+        }
+
+        .dashboard-item h3 a:hover {
+            color: var(--cyan);
+        }
+
+        .dashboard-item p {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: .9rem;
+            line-height: 1.6;
+        }
+
+        .item-code {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 4px 9px;
+            border-radius: 20px;
+            background: rgba(34, 211, 238, .1);
+            color: var(--cyan);
+            font-size: .78rem;
+        }
+
+        .empty-state {
+            padding: 20px 0;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .empty-state a {
+            color: var(--cyan);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .dashboard-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .dashboard-quick-actions .action {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        @media (max-width: 850px) {
+            .dashboard-sections {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .dashboard-section {
+                padding: 18px;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+            }
+
+            .dashboard-quick-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+
 </head>
+
 <body>
 
 <?php include __DIR__ . '/navbar.php'; ?>
-
-<aside class="sidebar" id="sidebar">
-
-    <div class="logo">
-        <span class="logo-icon">E</span>
-        <span class="logo-name">EssayIQ</span>
-    </div>
-
-    <nav class="nav-links">
-        <a href="dashboard.php" class="active">Dashboard</a>
-        <a href="create-assignment.php">Create Assignment</a>
-        <a href="assignments.php">My Assignments</a>
-        <a href="submissions.php">Submissions</a>
-        <a href="../auth/logout.php">Logout</a>
-    </nav>
-
-    <div class="tagline">
-        Smart grading.<br>
-        Better learning.
-    </div>
-
-</aside>
-
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <main class="main-content">
 
@@ -170,11 +363,11 @@ $conn->close();
                     id="accountButton" aria-expanded="false">
 
                 <span class="account-avatar">
-                    <?= htmlspecialchars(strtoupper(substr($name, 0, 1))) ?>
+                    <?= e(strtoupper(substr($name, 0, 1))) ?>
                 </span>
 
                 <span class="account-name">
-                    <?= htmlspecialchars($name) ?>
+                    <?= e($name) ?>
                 </span>
 
                 <span class="account-arrow">⌄</span>
@@ -187,12 +380,12 @@ $conn->close();
 
                 <div class="account-detail">
                     <span>Name</span>
-                    <strong><?= htmlspecialchars($name) ?></strong>
+                    <strong><?= e($name) ?></strong>
                 </div>
 
                 <div class="account-detail">
                     <span>Email</span>
-                    <strong><?= htmlspecialchars($email) ?></strong>
+                    <strong><?= e($email) ?></strong>
                 </div>
 
                 <div class="account-detail">
@@ -213,8 +406,12 @@ $conn->close();
     <section class="content">
 
         <div class="welcome" id="welcomeMessage">
-            <h2>Welcome back, <?= htmlspecialchars($name) ?>!</h2>
+
+            <h2>Welcome back, <?= e($name) ?>!</h2>
+
         </div>
+
+        <!-- Dashboard Statistics -->
 
         <div class="stats-grid">
 
@@ -242,7 +439,7 @@ $conn->close();
 
             </a>
 
-            <div class="stat-card">
+            <a href="courses.php" class="stat-card assignment-link">
 
                 <span class="stat-icon">📚</span>
 
@@ -252,7 +449,7 @@ $conn->close();
                     <?= $courseCount ?>
                 </div>
 
-            </div>
+            </a>
 
             <a href="submissions.php" class="stat-card assignment-link">
 
@@ -268,11 +465,21 @@ $conn->close();
 
         </div>
 
-        <div class="dashboard-layout">
+        <!-- Quick Actions -->
 
-            <section class="panel">
+        <section class="panel" style="margin-top: 28px;">
 
-                <h2>Quick Actions</h2>
+            <h2>Quick Actions</h2>
+
+            <div class="dashboard-quick-actions">
+
+                <a href="create-course.php" class="action">
+                    + Create a New Course
+                </a>
+
+                <a href="courses.php" class="action">
+                    View My Courses →
+                </a>
 
                 <a href="create-assignment.php" class="action">
                     + Create a New Assignment
@@ -286,56 +493,193 @@ $conn->close();
                     View Submissions →
                 </a>
 
+            </div>
+
+        </section>
+
+        <!-- Courses and Recent Assignments -->
+
+        <div class="dashboard-sections">
+
+            <section class="dashboard-section">
+
+                <div class="section-heading">
+
+                    <h2>My Courses</h2>
+
+                    <a href="courses.php" class="section-link">
+                        View All →
+                    </a>
+
+                </div>
+
+                <?php if (count($courses) > 0): ?>
+
+                    <?php foreach ($courses as $course): ?>
+
+                        <div class="dashboard-item">
+
+                            <h3>
+                                <a href="course.php?id=<?= (int)$course['id'] ?>">
+                                    <?= e($course['course_name']) ?>
+                                </a>
+                            </h3>
+
+                            <?php if (!empty($course['course_code'])): ?>
+
+                                <span class="item-code">
+                                    <?= e($course['course_code']) ?>
+                                </span>
+
+                            <?php endif; ?>
+
+                            <?php if (!empty($course['description'])): ?>
+
+                                <p>
+                                    <?= e($course['description']) ?>
+                                </p>
+
+                            <?php endif; ?>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                <?php else: ?>
+
+                    <div class="empty-state">
+
+                        <p>You haven't created any courses yet.</p>
+
+                        <a href="create-course.php">
+                            + Create your first course
+                        </a>
+
+                    </div>
+
+                <?php endif; ?>
+
             </section>
 
-            <section class="panel">
+            <section class="dashboard-section">
 
-                <h2>Getting Started</h2>
+                <div class="section-heading">
 
-                <p>
-                    Your assignments are saved in the database
-                    and linked to your instructor account.
-                </p>
+                    <h2>Recent Assignments</h2>
 
-                <p class="getting-started-count">
-                    <?= $assignmentCount ?> assignment(s) created so far.
-                </p>
+                    <a href="assignments.php" class="section-link">
+                        View All →
+                    </a>
+
+                </div>
+
+                <?php if (count($recentAssignments) > 0): ?>
+
+                    <?php foreach ($recentAssignments as $assignment): ?>
+
+                        <div class="dashboard-item">
+
+                            <h3>
+                                <?= e($assignment['title']) ?>
+                            </h3>
+
+                            <p>
+                                Course:
+                                <?= e($assignment['course_name'] ?? 'No course assigned') ?>
+                            </p>
+
+                            <p>
+                                <?php if (!empty($assignment['due_date'])): ?>
+
+                                    Due:
+                                    <?= e(date('M d, Y - h:i A', strtotime($assignment['due_date']))) ?>
+
+                                <?php else: ?>
+
+                                    No due date
+
+                                <?php endif; ?>
+                            </p>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                <?php else: ?>
+
+                    <div class="empty-state">
+
+                        <p>You haven't created any assignments yet.</p>
+
+                        <a href="create-assignment.php">
+                            + Create your first assignment
+                        </a>
+
+                    </div>
+
+                <?php endif; ?>
 
             </section>
 
         </div>
+
+        <!-- Getting Started -->
+
+        <section class="panel" style="margin-top: 28px;">
+
+            <h2>Getting Started</h2>
+
+            <p>
+                Manage your courses, create assignments,
+                and track your students' submissions from your dashboard.
+            </p>
+
+            <p class="getting-started-count">
+                You currently have <?= $courseCount ?> course(s)
+                and <?= $assignmentCount ?> assignment(s).
+            </p>
+
+        </section>
 
     </section>
 
 </main>
 
 <script>
-const menuButton = document.getElementById("menuButton");
-const sidebar = document.getElementById("sidebar");
-const overlay = document.getElementById("sidebarOverlay");
 const accountButton = document.getElementById("accountButton");
 const accountDropdown = document.getElementById("accountDropdown");
 const welcomeMessage = document.getElementById("welcomeMessage");
 
+const menuButton = document.getElementById("menuButton");
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+
 function closeSidebar() {
+    if (!sidebar || !overlay || !menuButton) return;
+
     sidebar.classList.remove("open");
     overlay.classList.remove("show");
     menuButton.setAttribute("aria-expanded", "false");
 }
 
-menuButton.addEventListener("click", function () {
-    const isOpen = sidebar.classList.toggle("open");
+if (menuButton && sidebar && overlay) {
 
-    overlay.classList.toggle("show", isOpen);
+    menuButton.addEventListener("click", function () {
 
-    menuButton.setAttribute("aria-expanded", isOpen);
+        const isOpen = sidebar.classList.toggle("open");
 
-    hideWelcome();
-});
+        overlay.classList.toggle("show", isOpen);
 
-overlay.addEventListener("click", closeSidebar);
+        menuButton.setAttribute("aria-expanded", isOpen);
+
+        hideWelcome();
+    });
+
+    overlay.addEventListener("click", closeSidebar);
+}
 
 accountButton.addEventListener("click", function (event) {
+
     event.stopPropagation();
 
     const isOpen = accountDropdown.classList.toggle("show");
@@ -352,6 +696,7 @@ function hideWelcome() {
 document.addEventListener("click", function (event) {
 
     if (!event.target.closest(".account-menu")) {
+
         accountDropdown.classList.remove("show");
 
         accountButton.setAttribute("aria-expanded", "false");
@@ -366,6 +711,7 @@ document.addEventListener("click", function (event) {
 document.addEventListener("keydown", function (event) {
 
     if (event.key === "Escape") {
+
         closeSidebar();
 
         accountDropdown.classList.remove("show");
