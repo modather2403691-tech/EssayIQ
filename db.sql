@@ -1,3 +1,4 @@
+
 -- EssayIQ database schema for MySQL/MariaDB.
 -- Import this file with phpMyAdmin or the mysql command-line client.
 
@@ -6,6 +7,10 @@ CREATE DATABASE IF NOT EXISTS `essayiq`
     COLLATE utf8mb4_unicode_ci;
 
 USE `essayiq`;
+
+-- =========================================
+-- 1. USERS
+-- =========================================
 
 CREATE TABLE IF NOT EXISTS `users` (
     `id` INT NOT NULL AUTO_INCREMENT,
@@ -18,9 +23,35 @@ CREATE TABLE IF NOT EXISTS `users` (
     UNIQUE KEY `uq_users_email` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+
+-- =========================================
+-- 2. COURSES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `courses` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `instructor_id` INT NOT NULL,
+    `course_name` VARCHAR(150) NOT NULL,
+    `course_code` VARCHAR(50) DEFAULT NULL,
+    `description` TEXT DEFAULT NULL,
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_courses_instructor` (`instructor_id`),
+    CONSTRAINT `fk_courses_instructor`
+        FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 3. ASSIGNMENTS
+-- =========================================
+
 CREATE TABLE IF NOT EXISTS `assignments` (
     `id` INT NOT NULL AUTO_INCREMENT,
     `instructor_id` INT NOT NULL,
+    `course_id` INT DEFAULT NULL,
     `title` VARCHAR(200) NOT NULL,
     `description` TEXT NOT NULL,
     `instructions` TEXT DEFAULT NULL,
@@ -29,10 +60,20 @@ CREATE TABLE IF NOT EXISTS `assignments` (
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_assignments_instructor_id` (`instructor_id`),
+    KEY `idx_assignments_course` (`course_id`),
     CONSTRAINT `fk_assignments_instructor`
         FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`)
-        ON DELETE CASCADE
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_assignments_course`
+        FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`)
+        ON DELETE SET NULL
+        ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 4. SUBMISSIONS
+-- =========================================
 
 CREATE TABLE IF NOT EXISTS `submissions` (
     `id` INT NOT NULL AUTO_INCREMENT,
@@ -52,6 +93,11 @@ CREATE TABLE IF NOT EXISTS `submissions` (
         FOREIGN KEY (`assignment_id`) REFERENCES `assignments` (`id`)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 5. PASSWORD RESETS
+-- =========================================
 
 CREATE TABLE IF NOT EXISTS `password_resets` (
     `id` INT NOT NULL AUTO_INCREMENT,
