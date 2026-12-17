@@ -1,75 +1,107 @@
+
 <?php
 session_start();
 
-$conn = new mysqli("localhost", "root", "", "essayiq");
-
-if ($conn->connect_error) {
-    die("Unable to connect to the database. Please try again later.");
-}
-
-$conn->set_charset("utf8mb4");
+require_once __DIR__ . "/../includes/db.php";
 
 $error = "";
+
+// Redirect users who are already logged in.
+$destinations = [
+    "student" => "../student/dashboard.php",
+    "instructor" => "../instructor/dashboard.php",
+    "admin" => "../admin/dashboard.php"
+];
+
+if (
+    isset($_SESSION["user_id"], $_SESSION["user_role"]) &&
+    isset($destinations[$_SESSION["user_role"]])
+) {
+    header("Location: " . $destinations[$_SESSION["user_role"]]);
+    exit;
+}
+
+// Generate CSRF token.
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
 
 if (isset($_GET["error"]) && $_GET["error"] === "role") {
     $error = "Your account role is not supported.";
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $email = trim($_POST["email"] ?? "");
-    $password = $_POST["password"] ?? "";
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === "") {
-        $error = "Please enter a valid email and password.";
+    // Validate CSRF token.
+    $submittedToken = $_POST["csrf_token"] ?? "";
+
+    if (
+        !is_string($submittedToken) ||
+        !hash_equals($_SESSION["csrf_token"], $submittedToken)
+    ) {
+        $error = "Invalid request. Please refresh the page and try again.";
+
     } else {
-        $stmt = $conn->prepare(
-            "SELECT id, name, email, password, role
-             FROM users
-             WHERE email = ?
-             LIMIT 1"
-        );
 
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
+        $email = trim($_POST["email"] ?? "");
+        $password = $_POST["password"] ?? "";
 
-        $result = $stmt->get_result();
-        $user = $result->fetch_assoc();
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === "") {
+            $error = "Please enter a valid email and password.";
 
-        if ($user && password_verify($password, $user["password"])) {
-            $role = strtolower(trim($user["role"]));
-
-            $destinations = [
-                "student" => "../student/dashboard.php",
-                "instructor" => "../instructor/dashboard.php",
-                "admin" => "../admin/dashboard.php"
-            ];
-
-            if (!isset($destinations[$role])) {
-                $error = "Your account role is not supported.";
-            } else {
-                session_regenerate_id(true);
-
-                $_SESSION["user_id"] = (int) $user["id"];
-                $_SESSION["user_name"] = $user["name"];
-                $_SESSION["user_email"] = $user["email"];
-                $_SESSION["user_role"] = $role;
-
-                // Compatibility with pages using these session names.
-                $_SESSION["name"] = $user["name"];
-                $_SESSION["email"] = $user["email"];
-                $_SESSION["role"] = $role;
-
-                $stmt->close();
-                $conn->close();
-
-                header("Location: " . $destinations[$role]);
-                exit;
-            }
         } else {
-            $error = "Incorrect email or password.";
-        }
 
-        $stmt->close();
+            $stmt = $conn->prepare(
+                "SELECT id, name, email, password, role
+                 FROM users
+                 WHERE email = ?
+                 LIMIT 1"
+            );
+
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+
+            $result = $stmt->get_result();
+            $user = $result->fetch_assoc();
+
+            if ($user && password_verify($password, $user["password"])) {
+
+                $role = strtolower(trim($user["role"]));
+
+                if (!isset($destinations[$role])) {
+                    $error = "Your account role is not supported.";
+
+                } else {
+
+                    // Prevent session fixation.
+                    session_regenerate_id(true);
+
+                    // Refresh CSRF token after login.
+                    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+
+                    $_SESSION["user_id"] = (int) $user["id"];
+                    $_SESSION["user_name"] = $user["name"];
+                    $_SESSION["user_email"] = $user["email"];
+                    $_SESSION["user_role"] = $role;
+
+                    // Compatibility with existing pages.
+                    $_SESSION["name"] = $user["name"];
+                    $_SESSION["email"] = $user["email"];
+                    $_SESSION["role"] = $role;
+
+                    $stmt->close();
+                    $conn->close();
+
+                    header("Location: " . $destinations[$role]);
+                    exit;
+                }
+
+            } else {
+                $error = "Incorrect email or password.";
+            }
+
+            $stmt->close();
+        }
     }
 }
 
@@ -211,8 +243,12 @@ $conn->close();
                 </div>
             <?php endif; ?>
 
-            <form method="POST" action="">
-                <label for="email">Email</label>
+<form method="POST" action="">
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>"
+    >                <label for="email">Email</label>
 
                 <div class="login-input">
                     <span>✉</span>

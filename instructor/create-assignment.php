@@ -11,28 +11,9 @@ if (
     exit;
 }
 
-$conn = new mysqli("localhost", "root", "", "essayiq");
+require_once __DIR__ . '/../includes/db.php';
 
-if ($conn->connect_error) {
-    die("Database connection failed.");
-}
-
-$conn->set_charset("utf8mb4");
-
-$sql = "CREATE TABLE IF NOT EXISTS assignments (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    instructor_id INT NOT NULL,
-    title VARCHAR(200) NOT NULL,
-    description TEXT NOT NULL,
-    instructions TEXT,
-    due_date DATETIME NULL,
-    max_score INT NOT NULL DEFAULT 100,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)";
-
-if (!$conn->query($sql)) {
-    die("Could not prepare the assignments table.");
-}
+$instructorId = (int)$_SESSION['user_id'];
 
 $error = "";
 $title = "";
@@ -42,6 +23,7 @@ $dueDate = "";
 $maxScore = "100";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
     $title = trim($_POST['title'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $instructions = trim($_POST['instructions'] ?? '');
@@ -49,44 +31,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $maxScore = trim($_POST['max_score'] ?? '100');
 
     if ($title === '' || $description === '') {
+
         $error = "Please enter the assignment title and description.";
+
+    } elseif (mb_strlen($title) > 200) {
+
+        $error = "Assignment title cannot exceed 200 characters.";
+
     } elseif (
         filter_var($maxScore, FILTER_VALIDATE_INT) === false ||
         (int)$maxScore < 1 ||
         (int)$maxScore > 1000
     ) {
-        $error = "The maximum score must be between 1 and 1000.";
+
+        $error = "Maximum score must be between 1 and 1000.";
+
     } else {
+
         $savedDueDate = null;
 
         if ($dueDate !== '') {
-            $date = DateTime::createFromFormat('!Y-m-d\TH:i', $dueDate);
+
+            $date = DateTime::createFromFormat(
+                '!Y-m-d\TH:i',
+                $dueDate
+            );
 
             if (
                 !$date ||
                 $date->format('Y-m-d\TH:i') !== $dueDate
             ) {
+
                 $error = "Please enter a valid due date.";
+
             } elseif ($date->getTimestamp() < time()) {
+
                 $error = "The due date cannot be in the past.";
+
             } else {
+
                 $savedDueDate = $date->format('Y-m-d H:i:s');
+
             }
         }
 
         if ($error === '') {
-            $instructorId = (int)$_SESSION['user_id'];
+
             $score = (int)$maxScore;
 
             $stmt = $conn->prepare(
                 "INSERT INTO assignments
-                (instructor_id, title, description, instructions, due_date, max_score)
+                (
+                    instructor_id,
+                    title,
+                    description,
+                    instructions,
+                    due_date,
+                    max_score
+                )
                 VALUES (?, ?, ?, ?, ?, ?)"
             );
 
             if (!$stmt) {
+
                 $error = "Could not prepare the assignment.";
+
             } else {
+
                 $stmt->bind_param(
                     "issssi",
                     $instructorId,
@@ -98,15 +109,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
 
                 if ($stmt->execute()) {
+
                     $stmt->close();
                     $conn->close();
 
-                    header("Location: dashboard.php?created=1");
+                    header("Location: assignments.php?created=1");
                     exit;
+
+                } else {
+
+                    $error = "Could not save the assignment. Please try again.";
+
                 }
 
-                $error = "Could not save the assignment. Please try again.";
                 $stmt->close();
+
             }
         }
     }
@@ -115,14 +132,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $conn->close();
 
 function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Create Assignment | EssayIQ</title>
@@ -243,6 +262,7 @@ function e($value) {
             border-radius: 999px;
             color: var(--text);
             background: var(--glass);
+            text-decoration: none;
         }
 
         .form-error {
@@ -274,6 +294,7 @@ function e($value) {
             }
         }
     </style>
+
 </head>
 
 <body>
@@ -283,20 +304,33 @@ function e($value) {
 <main class="create-page">
 
     <header class="create-header">
-        <h1>New <span class="gradient-text">Assignment</span></h1>
-        <p>Create an assignment and provide your students with clear instructions.</p>
+
+        <h1>
+            New <span class="gradient-text">Assignment</span>
+        </h1>
+
+        <p>
+            Create an assignment and provide your students with clear instructions.
+        </p>
+
     </header>
 
     <section class="form-container">
 
         <?php if ($error !== ''): ?>
-            <div class="form-error"><?= e($error) ?></div>
+
+            <div class="form-error">
+                <?= e($error) ?>
+            </div>
+
         <?php endif; ?>
 
         <form method="POST" action="create-assignment.php">
 
             <div class="form-group">
+
                 <label for="title">Assignment Title *</label>
+
                 <input
                     type="text"
                     id="title"
@@ -306,10 +340,13 @@ function e($value) {
                     placeholder="Enter assignment title"
                     required
                 >
+
             </div>
 
             <div class="form-group">
+
                 <label for="description">Description *</label>
+
                 <textarea
                     id="description"
                     name="description"
@@ -317,30 +354,39 @@ function e($value) {
                     placeholder="Describe the assignment"
                     required
                 ><?= e($description) ?></textarea>
+
             </div>
 
             <div class="form-group">
+
                 <label for="instructions">Instructions</label>
+
                 <textarea
                     id="instructions"
                     name="instructions"
                     rows="4"
                     placeholder="Add instructions for students"
                 ><?= e($instructions) ?></textarea>
+
             </div>
 
             <div class="form-group">
+
                 <label for="due_date">Due Date</label>
+
                 <input
                     type="datetime-local"
                     id="due_date"
                     name="due_date"
                     value="<?= e($dueDate) ?>"
                 >
+
             </div>
 
             <div class="form-group">
+
                 <label for="max_score">Maximum Score</label>
+
                 <input
                     type="number"
                     id="max_score"
@@ -350,19 +396,23 @@ function e($value) {
                     value="<?= e($maxScore) ?>"
                     required
                 >
+
             </div>
 
             <div class="form-actions">
+
                 <button type="submit" class="create-button">
                     + Create Assignment
                 </button>
 
-                <a href="dashboard.php" class="cancel-button">
+                <a href="assignments.php" class="cancel-button">
                     Cancel
                 </a>
+
             </div>
 
         </form>
+
     </section>
 
 </main>
