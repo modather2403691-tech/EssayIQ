@@ -2,13 +2,7 @@
 <?php
 session_start();
 
-$conn = new mysqli("localhost", "root", "", "essayiq");
-
-if ($conn->connect_error) {
-    die("Database connection failed. Please try again later.");
-}
-
-$conn->set_charset("utf8mb4");
+require_once __DIR__ . "/../includes/db.php";
 
 $error = "";
 $name = "";
