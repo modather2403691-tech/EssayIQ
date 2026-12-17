@@ -1,3 +1,28 @@
+<?php
+require_once __DIR__ . '/../includes/admin-auth.php';
+require_once __DIR__ . '/../includes/database.php';
+
+if (empty($_SESSION['admin_csrf_token'])) {
+    $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$users = [];
+$userResult = $conn->query('SELECT id, name, email, role, account_status FROM users ORDER BY id DESC');
+while ($user = $userResult->fetch_assoc()) {
+    $user['role_label'] = [
+        'student' => 'Student',
+        'instructor' => 'Instructor',
+        'admin' => 'Administrator',
+    ][$user['role']] ?? 'Student';
+    $user['status_label'] = $user['account_status'] === 'active' ? 'Active' : 'Inactive';
+    $users[] = $user;
+}
+$totalUserCount = count($users);
+$studentCount = count(array_filter($users, static fn($user) => $user['role'] === 'student'));
+$instructorCount = count(array_filter($users, static fn($user) => $user['role'] === 'instructor'));
+$activeCount = count(array_filter($users, static fn($user) => $user['account_status'] === 'active'));
+$conn->close();
+?>
 
 
 
@@ -35,15 +60,15 @@
       <span class="ieg-admin-role-label">Administrator</span>
       <a class="ieg-admin-profile ieg-admin-profile-link" href="/EssayIQ/admin/profile.php" aria-label="Open Admin Profile">
         <span class="ieg-admin-avatar ieg-avatar-photo ieg-photo-clip" id="navAdminAvatar"><span id="navAdminInitials">A</span><img id="navAdminPhoto" alt="" hidden></span>
-        <span class="ieg-admin-profile-info"><strong id="navAdminName">System Admin</strong><small>Admin Account</small></span>
+        <span class="ieg-admin-profile-info"><strong id="navAdminName"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></strong><small>Admin Account</small></span>
       </a>
       <button type="button" class="ieg-admin-logout" id="adminLogoutBtn"><span aria-hidden="true">↪</span> Logout</button>
     </div>
   </div>
 </header>
 <script
-  src="/EssayIQ/assets/js/admin/common.js"
-  data-logout-url="/EssayIQ/index.php"
+  src="/EssayIQ/assets/js/admin/common.js?v=2"
+  data-logout-url="/EssayIQ/auth/logout.php" data-admin-name="<?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?>" data-admin-photo="<?= htmlspecialchars($adminPhotoUrl ?? '', ENT_QUOTES, 'UTF-8') ?>"
 ></script>
 
 <div class="ieg-dashboard-layout">
@@ -188,7 +213,7 @@
                 </h1>
 
                 <p class="ieg-page-description">
-                    View accounts, manage roles and statuses, and review demo actions.
+                    View accounts, manage roles and statuses, and review recorded actions.
                 </p>
             </div>
         </div>
@@ -199,25 +224,29 @@
             <div class="ieg-card">
                 <p>Total Users</p>
                 <div class="ieg-stat-number" id="totalUserCount">
-                    5                </div>
+                    <?= $totalUserCount ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Students</p>
                 <div class="ieg-stat-number" id="studentCount">
-                    3                </div>
+                    <?= $studentCount ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Instructors</p>
                 <div class="ieg-stat-number" id="instructorCount">
-                    1                </div>
+                    <?= $instructorCount ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Active Users</p>
                 <div class="ieg-stat-number" id="activeCount">
-                    4                </div>
+                    <?= $activeCount ?>
+                </div>
             </div>
 
         </section>
@@ -270,7 +299,9 @@
             <!-- USERS TABLE -->
             <div class="ieg-table-wrapper">
 
-                <table class="ieg-table" id="usersTable">
+                <table class="ieg-table" id="usersTable"
+                       data-action-url="user-actions.php"
+                       data-csrf-token="<?= htmlspecialchars($_SESSION['admin_csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 
                     <thead>
                         <tr>
@@ -284,229 +315,32 @@
                     </thead>
 
                     <tbody>
-
-
-                            <tr
-                                data-id="1"
-                                data-name="Ahmed Ali"
-                                data-email="ahmed@example.com"
-                                data-role="Student"
-                                data-status="Active"
-                            >
-
-                                <td>
-                                    #1                                </td>
-
-                                <td>
-                                    Ahmed Ali                                </td>
-
-                                <td>
-                                    ahmed@example.com                                </td>
-
-                                <td class="user-role">
-                                    Student                                </td>
-
-                                <td>
-
-                                    <span class="ieg-badge user-status ieg-badge-success">
-                                        Active                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="ieg-user-actions">
-                                        <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">
-                                            View Details
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline change-role-btn"
-                                            >
-                                            Change Role
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"
-                                            >
-                                            Deactivate                                        </button>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-
-                            <tr
-                                data-id="2"
-                                data-name="Sara Mohamed"
-                                data-email="sara@example.com"
-                                data-role="Student"
-                                data-status="Active"
-                            >
-
-                                <td>
-                                    #2                                </td>
-
-                                <td>
-                                    Sara Mohamed                                </td>
-
-                                <td>
-                                    sara@example.com                                </td>
-
-                                <td class="user-role">
-                                    Student                                </td>
-
-                                <td>
-
-                                    <span class="ieg-badge user-status ieg-badge-success">
-                                        Active                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="ieg-user-actions">
-                                        <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">
-                                            View Details
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline change-role-btn"
-                                            >
-                                            Change Role
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"
-                                            >
-                                            Deactivate                                        </button>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-
-                            <tr
-                                data-id="3"
-                                data-name="Dr. Omar Hassan"
-                                data-email="omar@example.com"
-                                data-role="Instructor"
-                                data-status="Active"
-                            >
-
-                                <td>
-                                    #3                                </td>
-
-                                <td>
-                                    Dr. Omar Hassan                                </td>
-
-                                <td>
-                                    omar@example.com                                </td>
-
-                                <td class="user-role">
-                                    Instructor                                </td>
-
-                                <td>
-
-                                    <span class="ieg-badge user-status ieg-badge-success">
-                                        Active                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="ieg-user-actions">
-                                        <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">
-                                            View Details
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline change-role-btn"
-                                            >
-                                            Change Role
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"
-                                            >
-                                            Deactivate                                        </button>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-
-                            <tr
-                                data-id="4"
-                                data-name="Mona Adel"
-                                data-email="mona@example.com"
-                                data-role="Student"
-                                data-status="Inactive"
-                            >
-
-                                <td>
-                                    #4                                </td>
-
-                                <td>
-                                    Mona Adel                                </td>
-
-                                <td>
-                                    mona@example.com                                </td>
-
-                                <td class="user-role">
-                                    Student                                </td>
-
-                                <td>
-
-                                    <span class="ieg-badge user-status ieg-badge-danger">
-                                        Inactive                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="ieg-user-actions">
-                                        <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">
-                                            View Details
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline change-role-btn"
-                                            >
-                                            Change Role
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"
-                                            >
-                                            Activate                                        </button>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-
-                            <tr
-                                data-id="5"
-                                data-name="System Admin"
-                                data-email="admin@example.com"
-                                data-role="Administrator"
-                                data-status="Active"
-                            >
-
-                                <td>
-                                    #5                                </td>
-
-                                <td>
-                                    System Admin                                </td>
-
-                                <td>
-                                    admin@example.com                                </td>
-
-                                <td class="user-role">
-                                    Administrator                                </td>
-
-                                <td>
-
-                                    <span class="ieg-badge user-status ieg-badge-success">
-                                        Active                                    </span>
-                                </td>
-
-                                <td>
-                                    <div class="ieg-user-actions">
-                                        <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">
-                                            View Details
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline change-role-btn"
-                                            >
-                                            Change Role
-                                        </button>
-                                        <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"
-                                            >
-                                            Deactivate                                        </button>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-
-                    </tbody>
+<?php foreach ($users as $user): ?>
+<?php
+    $userId = (int) $user['id'];
+    $safeName = htmlspecialchars($user['name'], ENT_QUOTES, 'UTF-8');
+    $safeEmail = htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8');
+    $roleLabel = htmlspecialchars($user['role_label'], ENT_QUOTES, 'UTF-8');
+    $statusLabel = htmlspecialchars($user['status_label'], ENT_QUOTES, 'UTF-8');
+    $statusClass = $user['account_status'] === 'active' ? 'ieg-badge-success' : 'ieg-badge-danger';
+    $statusAction = $user['account_status'] === 'active' ? 'Deactivate' : 'Activate';
+?>
+<tr data-id="<?= $userId ?>" data-name="<?= $safeName ?>" data-email="<?= $safeEmail ?>" data-role="<?= $roleLabel ?>" data-status="<?= $statusLabel ?>">
+    <td>#<?= $userId ?></td>
+    <td><?= $safeName ?></td>
+    <td><?= $safeEmail ?></td>
+    <td class="user-role"><?= $roleLabel ?></td>
+    <td><span class="ieg-badge user-status <?= $statusClass ?>"><?= $statusLabel ?></span></td>
+    <td>
+        <div class="ieg-user-actions">
+            <button type="button" class="ieg-btn ieg-btn-outline view-user-btn">View Details</button>
+            <button type="button" class="ieg-btn ieg-btn-outline change-role-btn">Change Role</button>
+            <button type="button" class="ieg-btn ieg-btn-outline toggle-status-btn"><?= $statusAction ?></button>
+        </div>
+    </td>
+</tr>
+<?php endforeach; ?>
+</tbody>
 
                 </table>
 
@@ -523,11 +357,11 @@
         </section>
 
         <section class="ieg-card ieg-dashboard-section">
-            <h2 class="ieg-card-title">Recent Demo Actions</h2>
+            <h2 class="ieg-card-title">Recent Actions</h2>
             <div id="userActionLog" aria-live="polite">
-                <p class="ieg-muted-note" id="emptyActionLog">No actions performed during this visit.</p>
+                <p class="ieg-muted-note" id="emptyActionLog">Actions are recorded in the Activity Logs page.</p>
             </div>
-            <p class="ieg-muted-note">Temporary browser-only history. The Activity Logs page has separate demo records.</p>
+            <p class="ieg-muted-note">Administrative changes are saved in the Activity Logs.</p>
         </section>
 
     </main>
@@ -628,13 +462,14 @@
 </div>
 
 
-<!-- PHASE 1: ADD USER DEMO -->
+<!-- Add user form -->
 <div id="addUserModal" class="ieg-modal" hidden>
   <div class="ieg-modal-content" role="dialog" aria-modal="true" aria-labelledby="addUserTitle" tabindex="-1">
     <div class="ieg-modal-header"><h2 id="addUserTitle">Add New User</h2><button type="button" id="closeAddUser" class="ieg-modal-close" aria-label="Close">&times;</button></div>
     <form id="addUserForm" class="ieg-admin-form">
       <label for="userName">Full Name</label><input class="ieg-input" id="userName" name="userName" maxlength="80" autocomplete="name" required>
       <label for="userEmail">Email Address</label><input class="ieg-input" type="email" id="userEmail" name="userEmail" maxlength="120" autocomplete="email" required>
+      <label for="userPassword">Password</label><input class="ieg-input" type="password" id="userPassword" name="userPassword" minlength="8" autocomplete="new-password" required>
       <label for="userRole">Role</label>
       <select class="ieg-select" id="userRole" name="userRole" required>
         <option value="Student">Student</option>
@@ -646,7 +481,7 @@
         <option value="Active" selected>Active</option>
         <option value="Inactive">Inactive</option>
       </select>
-      <p class="ieg-muted-note">Demo only: no password, login account, or real privileges are created.</p>
+      <p class="ieg-muted-note">The password will be securely hashed before it is saved.</p>
       <p id="addUserError" class="ieg-muted-note" role="alert" hidden></p>
       <div class="ieg-user-modal-actions"><button type="button" id="cancelAddUser" class="ieg-btn ieg-btn-outline">Cancel</button><button type="submit" class="ieg-btn ieg-btn-primary">Create User</button></div>
     </form>

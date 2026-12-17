@@ -24,6 +24,6 @@ $baseUrl = $baseUrl ?? '/EssayIQ';
   </div>
 </header>
 <script
-  src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/admin/common.js"
+  src="<?= htmlspecialchars($baseUrl, ENT_QUOTES, 'UTF-8') ?>/assets/js/admin/common.js?v=2"
   data-logout-url="<?= htmlspecialchars($baseUrl . '/index.php', ENT_QUOTES, 'UTF-8') ?>"
 ></script>

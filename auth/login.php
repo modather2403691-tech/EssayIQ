@@ -1,8 +1,8 @@
 
 <?php
-session_start();
-
-require_once __DIR__ . "/../includes/db.php";
+require_once __DIR__ . '/../includes/auth.php';
+essayiq_start_session();
+require_once __DIR__ . '/../includes/database.php';
 
 $error = "";
 
@@ -21,38 +21,32 @@ if (
     exit;
 }
 
-// Generate CSRF token.
-if (empty($_SESSION["csrf_token"])) {
-    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 if (isset($_GET["error"]) && $_GET["error"] === "role") {
     $error = "Your account role is not supported.";
+} elseif (isset($_GET["error"]) && $_GET["error"] === "two-factor-expired") {
+    $error = "Your two-factor sign-in session expired. Enter your password again.";
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $csrfToken = (string) ($_SESSION['csrf_token'] ?? '');
+    $submittedToken = $_POST['csrf_token'] ?? '';
 
-    // Validate CSRF token.
-    $submittedToken = $_POST["csrf_token"] ?? "";
-
-    if (
-        !is_string($submittedToken) ||
-        !hash_equals($_SESSION["csrf_token"], $submittedToken)
-    ) {
+    if ($csrfToken === '' || !is_string($submittedToken) || !hash_equals($csrfToken, $submittedToken)) {
         $error = "Invalid request. Please refresh the page and try again.";
-
     } else {
-
         $email = trim($_POST["email"] ?? "");
         $password = $_POST["password"] ?? "";
 
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === "") {
             $error = "Please enter a valid email and password.";
-
         } else {
-
             $stmt = $conn->prepare(
-                "SELECT id, name, email, password, role
+                "SELECT id, name, email, password, role, account_status,
+                        two_factor_secret_encrypted, two_factor_enabled_at
                  FROM users
                  WHERE email = ?
                  LIMIT 1"
@@ -65,37 +59,30 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $user = $result->fetch_assoc();
 
             if ($user && password_verify($password, $user["password"])) {
-
                 $role = strtolower(trim($user["role"]));
 
                 if (!isset($destinations[$role])) {
                     $error = "Your account role is not supported.";
-
-                } else {
-
-                    // Prevent session fixation.
+                } elseif ($role === 'admin' && $user['account_status'] !== 'active') {
+                    $error = "This administrator account is not active.";
+                } elseif ($role === 'admin' && $user['two_factor_enabled_at'] !== null) {
                     session_regenerate_id(true);
-
-                    // Refresh CSRF token after login.
-                    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
-
-                    $_SESSION["user_id"] = (int) $user["id"];
-                    $_SESSION["user_name"] = $user["name"];
-                    $_SESSION["user_email"] = $user["email"];
-                    $_SESSION["user_role"] = $role;
-
-                    // Compatibility with existing pages.
-                    $_SESSION["name"] = $user["name"];
-                    $_SESSION["email"] = $user["email"];
-                    $_SESSION["role"] = $role;
-
+                    $_SESSION = [
+                        'admin_2fa_pending_user_id' => (int) $user['id'],
+                        'admin_2fa_pending_since' => time(),
+                        'admin_2fa_pending_csrf' => bin2hex(random_bytes(32)),
+                    ];
                     $stmt->close();
                     $conn->close();
-
+                    header("Location: verify-2fa.php");
+                    exit;
+                } else {
+                    essayiq_establish_authenticated_session($user);
+                    $stmt->close();
+                    $conn->close();
                     header("Location: " . $destinations[$role]);
                     exit;
                 }
-
             } else {
                 $error = "Incorrect email or password.";
             }
@@ -243,12 +230,9 @@ $conn->close();
                 </div>
             <?php endif; ?>
 
-<form method="POST" action="">
-    <input
-        type="hidden"
-        name="csrf_token"
-        value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>"
-    >                <label for="email">Email</label>
+            <form method="POST" action="">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                <label for="email">Email</label>
 
                 <div class="login-input">
                     <span>✉</span>

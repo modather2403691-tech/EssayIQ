@@ -812,6 +812,77 @@
     color: var(--ieg-text);
 }
 
+.ieg-2fa-status-actions,
+.ieg-2fa-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ieg-profile-security-row .ieg-2fa-status-actions {
+    justify-content: flex-end;
+}
+
+.ieg-2fa-panel {
+    margin-top: 16px;
+    padding: 18px;
+    border: 1px solid var(--ieg-border);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.ieg-2fa-panel[hidden] {
+    display: none !important;
+}
+
+.ieg-2fa-panel [hidden],
+.ieg-2fa-status-actions > [hidden] {
+    display: none !important;
+}
+
+.ieg-2fa-panel h3 {
+    margin: 0 0 8px;
+    color: var(--ieg-text);
+}
+
+.ieg-2fa-secret {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 12px 0 18px;
+    padding: 12px 14px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--ieg-border);
+    border-radius: 8px;
+    color: var(--ieg-text);
+    background: rgba(0, 0, 0, 0.2);
+    letter-spacing: 0.08em;
+    font-size: 15px;
+}
+
+.ieg-2fa-message {
+    color: #fecaca;
+    line-height: 1.5;
+}
+
+.ieg-2fa-recovery-codes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.ieg-2fa-recovery-codes li {
+    padding: 9px 11px;
+    border: 1px solid var(--ieg-border);
+    border-radius: 7px;
+    color: var(--ieg-text);
+    font-family: monospace;
+    letter-spacing: 0.06em;
+}
+
 .ieg-profile-form-group {
     margin-bottom: 18px;
 }
@@ -843,6 +914,14 @@
     .ieg-profile-security-row {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .ieg-profile-security-row .ieg-2fa-status-actions {
+        justify-content: flex-start;
+    }
+
+    .ieg-2fa-recovery-codes {
+        grid-template-columns: 1fr;
     }
 }
 

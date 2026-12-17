@@ -1,3 +1,35 @@
+<?php
+require_once __DIR__ . '/../includes/admin-auth.php';
+require_once __DIR__ . '/../includes/admin-data.php';
+
+$submissionRows = $conn->query(
+    'SELECT s.id, u.name AS student_name, a.title AS assignment_title, s.submitted_at, s.status,
+        COALESCE(
+            (SELECT gr.overall_score FROM grading_runs gr WHERE gr.submission_id = s.id AND gr.status = \'completed\'
+             ORDER BY gr.created_at DESC, gr.id DESC LIMIT 1), s.grade
+        ) AS grade,
+        (SELECT sr.overall_similarity_percent FROM similarity_reports sr WHERE sr.submission_id = s.id AND sr.status = \'completed\'
+         ORDER BY sr.created_at DESC, sr.id DESC LIMIT 1) AS similarity
+     FROM submissions s
+     INNER JOIN users u ON u.id = s.student_id
+     INNER JOIN assignments a ON a.id = s.assignment_id
+     ORDER BY s.submitted_at DESC, s.id DESC'
+)->fetch_all(MYSQLI_ASSOC);
+
+$submissionCounts = ['All' => count($submissionRows), 'Graded' => 0, 'Pending' => 0, 'Flagged' => 0];
+$riskById = [];
+foreach (essayiq_get_risk_assessments($conn, max(1, count($submissionRows))) as $riskRow) {
+    $riskById[(int) $riskRow['id']] = $riskRow['risk_level'];
+}
+foreach ($submissionRows as &$submission) {
+    $riskLevel = $riskById[(int) $submission['id']] ?? 'Not Assessed';
+    $submission['display_status'] = strtolower((string) $submission['status']) === 'flagged' || in_array($riskLevel, ['High', 'Medium'], true)
+        ? 'Flagged'
+        : ($submission['grade'] !== null ? 'Graded' : 'Pending');
+    $submissionCounts[$submission['display_status']]++;
+}
+unset($submission);
+?>
 
 
 
@@ -35,15 +67,15 @@
       <span class="ieg-admin-role-label">Administrator</span>
       <a class="ieg-admin-profile ieg-admin-profile-link" href="/EssayIQ/admin/profile.php" aria-label="Open Admin Profile">
         <span class="ieg-admin-avatar ieg-avatar-photo ieg-photo-clip" id="navAdminAvatar"><span id="navAdminInitials">A</span><img id="navAdminPhoto" alt="" hidden></span>
-        <span class="ieg-admin-profile-info"><strong id="navAdminName">System Admin</strong><small>Admin Account</small></span>
+        <span class="ieg-admin-profile-info"><strong id="navAdminName"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></strong><small>Admin Account</small></span>
       </a>
       <button type="button" class="ieg-admin-logout" id="adminLogoutBtn"><span aria-hidden="true">↪</span> Logout</button>
     </div>
   </div>
 </header>
 <script
-  src="/EssayIQ/assets/js/admin/common.js"
-  data-logout-url="/EssayIQ/index.php"
+  src="/EssayIQ/assets/js/admin/common.js?v=2"
+  data-logout-url="/EssayIQ/auth/logout.php" data-admin-name="<?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?>" data-admin-photo="<?= htmlspecialchars($adminPhotoUrl ?? '', ENT_QUOTES, 'UTF-8') ?>"
 ></script>
 
 <div class="ieg-dashboard-layout">
@@ -200,25 +232,29 @@
             <div class="ieg-card">
                 <p>Total Submissions</p>
                 <div class="ieg-stat-number">
-                    6                </div>
+                    <?= $submissionCounts['All'] ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Graded</p>
                 <div class="ieg-stat-number">
-                    2                </div>
+                    <?= $submissionCounts['Graded'] ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Pending</p>
                 <div class="ieg-stat-number">
-                    2                </div>
+                    <?= $submissionCounts['Pending'] ?>
+                </div>
             </div>
 
             <div class="ieg-card">
                 <p>Flagged</p>
                 <div class="ieg-stat-number">
-                    2                </div>
+                    <?= $submissionCounts['Flagged'] ?>
+                </div>
             </div>
 
         </section>
@@ -276,339 +312,38 @@
                     </thead>
 
                     <tbody>
-
-
-
-                            <tr
-                                data-status="Graded"
-                                data-student="Ahmed Ali"
-                                data-title="Impact of AI on Education"
-                            >
-
-                                <td>
-                                    #101                                </td>
-
-                                <td>
-                                    Ahmed Ali                                </td>
-
-                                <td>
-                                    Impact of AI on Education                                </td>
-
-                                <td>
-                                    Computer Science                                </td>
-
-                                <td>
-                                    2026-10-10                                </td>
-
-                                <td>
-                                    88%                                </td>
-
-                                <td>
-                                    12%                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-success">
-                                        Graded                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="101"
-                                        data-student="Ahmed Ali"
-                                        data-title="Impact of AI on Education"
-                                        data-course="Computer Science"
-                                        data-date="2026-10-10"
-                                        data-grade="88%"
-                                        data-similarity="12%"
-                                        data-status="Graded"
-                                        data-note="Essay graded successfully. Minor grammar improvements suggested."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr
-                                data-status="Pending"
-                                data-student="Sara Mohamed"
-                                data-title="Climate Change Essay"
-                            >
-
-                                <td>
-                                    #102                                </td>
-
-                                <td>
-                                    Sara Mohamed                                </td>
-
-                                <td>
-                                    Climate Change Essay                                </td>
-
-                                <td>
-                                    English Writing                                </td>
-
-                                <td>
-                                    2026-10-11                                </td>
-
-                                <td>
-                                    —                                </td>
-
-                                <td>
-                                    —                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-warning">
-                                        Pending                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="102"
-                                        data-student="Sara Mohamed"
-                                        data-title="Climate Change Essay"
-                                        data-course="English Writing"
-                                        data-date="2026-10-11"
-                                        data-grade="—"
-                                        data-similarity="—"
-                                        data-status="Pending"
-                                        data-note="Waiting for grading and similarity analysis."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr
-                                data-status="Flagged"
-                                data-student="Mona Adel"
-                                data-title="Ethics in Technology"
-                            >
-
-                                <td>
-                                    #103                                </td>
-
-                                <td>
-                                    Mona Adel                                </td>
-
-                                <td>
-                                    Ethics in Technology                                </td>
-
-                                <td>
-                                    Software Engineering                                </td>
-
-                                <td>
-                                    2026-10-12                                </td>
-
-                                <td>
-                                    62%                                </td>
-
-                                <td>
-                                    78%                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-danger">
-                                        Flagged                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="103"
-                                        data-student="Mona Adel"
-                                        data-title="Ethics in Technology"
-                                        data-course="Software Engineering"
-                                        data-date="2026-10-12"
-                                        data-grade="62%"
-                                        data-similarity="78%"
-                                        data-status="Flagged"
-                                        data-note="High text similarity detected. Human review is recommended."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr
-                                data-status="Graded"
-                                data-student="Omar Khaled"
-                                data-title="Future of Machine Learning"
-                            >
-
-                                <td>
-                                    #104                                </td>
-
-                                <td>
-                                    Omar Khaled                                </td>
-
-                                <td>
-                                    Future of Machine Learning                                </td>
-
-                                <td>
-                                    Artificial Intelligence                                </td>
-
-                                <td>
-                                    2026-10-13                                </td>
-
-                                <td>
-                                    94%                                </td>
-
-                                <td>
-                                    8%                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-success">
-                                        Graded                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="104"
-                                        data-student="Omar Khaled"
-                                        data-title="Future of Machine Learning"
-                                        data-course="Artificial Intelligence"
-                                        data-date="2026-10-13"
-                                        data-grade="94%"
-                                        data-similarity="8%"
-                                        data-status="Graded"
-                                        data-note="Strong essay structure and clear supporting arguments."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr
-                                data-status="Pending"
-                                data-student="Nour Hassan"
-                                data-title="Cybersecurity Challenges"
-                            >
-
-                                <td>
-                                    #105                                </td>
-
-                                <td>
-                                    Nour Hassan                                </td>
-
-                                <td>
-                                    Cybersecurity Challenges                                </td>
-
-                                <td>
-                                    Computer Networks                                </td>
-
-                                <td>
-                                    2026-10-14                                </td>
-
-                                <td>
-                                    —                                </td>
-
-                                <td>
-                                    —                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-warning">
-                                        Pending                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="105"
-                                        data-student="Nour Hassan"
-                                        data-title="Cybersecurity Challenges"
-                                        data-course="Computer Networks"
-                                        data-date="2026-10-14"
-                                        data-grade="—"
-                                        data-similarity="—"
-                                        data-status="Pending"
-                                        data-note="Submission received and awaiting analysis."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr
-                                data-status="Flagged"
-                                data-student="Youssef Adel"
-                                data-title="Social Media and Society"
-                            >
-
-                                <td>
-                                    #106                                </td>
-
-                                <td>
-                                    Youssef Adel                                </td>
-
-                                <td>
-                                    Social Media and Society                                </td>
-
-                                <td>
-                                    English Writing                                </td>
-
-                                <td>
-                                    2026-10-15                                </td>
-
-                                <td>
-                                    73%                                </td>
-
-                                <td>
-                                    46%                                </td>
-
-                                <td>
-                                    <span class="ieg-badge ieg-badge-danger">
-                                        Flagged                                    </span>
-                                </td>
-
-                                <td>
-                                    <button
-                                        type="button"
-                                        class="ieg-btn ieg-btn-outline view-submission-btn"
-
-                                        data-id="106"
-                                        data-student="Youssef Adel"
-                                        data-title="Social Media and Society"
-                                        data-course="English Writing"
-                                        data-date="2026-10-15"
-                                        data-grade="73%"
-                                        data-similarity="46%"
-                                        data-status="Flagged"
-                                        data-note="Several passages need source attribution review."
-                                    >
-                                        View Details
-                                    </button>
-                                </td>
-
-                            </tr>
-
-
-                    </tbody>
+<?php foreach ($submissionRows as $submission): ?>
+<?php
+    $displayStatus = $submission['display_status'];
+    $statusClass = $displayStatus === 'Graded' ? 'ieg-badge-success' : ($displayStatus === 'Flagged' ? 'ieg-badge-danger' : 'ieg-badge-warning');
+    $submissionDate = date('Y-m-d', strtotime($submission['submitted_at']));
+    $gradeLabel = $submission['grade'] === null ? '—' : (string) $submission['grade'] . '%';
+    $similarityLabel = $submission['similarity'] === null ? '—' : (string) $submission['similarity'] . '%';
+    $note = $displayStatus === 'Flagged' ? 'Review the latest grade and similarity results.' : ($displayStatus === 'Pending' ? 'Awaiting completed grading and similarity results.' : 'Latest saved grading result.');
+?>
+<tr data-status="<?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?>" data-student="<?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?>" data-title="<?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?>">
+    <td>#<?= (int) $submission['id'] ?></td>
+    <td><?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
+    <td><?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?></td>
+    <td>—</td>
+    <td><?= htmlspecialchars($submissionDate, ENT_QUOTES, 'UTF-8') ?></td>
+    <td><?= htmlspecialchars($gradeLabel, ENT_QUOTES, 'UTF-8') ?></td>
+    <td><?= htmlspecialchars($similarityLabel, ENT_QUOTES, 'UTF-8') ?></td>
+    <td><span class="ieg-badge <?= $statusClass ?>"><?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?></span></td>
+    <td><button type="button" class="ieg-btn ieg-btn-outline view-submission-btn"
+        data-id="<?= (int) $submission['id'] ?>"
+        data-student="<?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?>"
+        data-title="<?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?>"
+        data-course="—"
+        data-date="<?= htmlspecialchars($submissionDate, ENT_QUOTES, 'UTF-8') ?>"
+        data-grade="<?= htmlspecialchars($gradeLabel, ENT_QUOTES, 'UTF-8') ?>"
+        data-similarity="<?= htmlspecialchars($similarityLabel, ENT_QUOTES, 'UTF-8') ?>"
+        data-status="<?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?>"
+        data-note="<?= htmlspecialchars($note, ENT_QUOTES, 'UTF-8') ?>">View Details</button></td>
+</tr>
+<?php endforeach; ?>
+<?php if (!$submissionRows): ?><tr><td colspan="9">No submissions have been recorded yet.</td></tr><?php endif; ?>
+</tbody>
                 </table>
 
                 <p

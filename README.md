@@ -1,5 +1,25 @@
 # EssayIQ
 
+## Administrator two-factor authentication
+
+Run `migrations\003_admin_two_factor.sql` once against the EssayIQ database, after migration `001_admin_ai_foundation.sql`.
+
+Before enabling 2FA, configure a persistent 32-byte encryption key as the `ESSAYIQ_2FA_ENCRYPTION_KEY` environment variable. In PowerShell, this generates the key without printing it and stores it for the current Windows user:
+
+```powershell
+if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable('ESSAYIQ_2FA_ENCRYPTION_KEY', 'User'))) {
+    $key = & 'C:\xampp-new\php\php.exe' -r 'echo bin2hex(random_bytes(32));'
+    [Environment]::SetEnvironmentVariable('ESSAYIQ_2FA_ENCRYPTION_KEY', $key, 'User')
+    Remove-Variable key
+} else {
+    Write-Output 'The 2FA key is already configured; leaving it unchanged.'
+}
+```
+
+Restart the XAMPP Control Panel and Apache so Apache inherits the environment variable. Keep a secure backup of this key; existing authenticator secrets and recovery-code hashes cannot be verified if it is lost. Do not replace or rotate the key after enabling 2FA without first re-encrypting stored secrets and recovery hashes. Never commit the key to the repository.
+
+Administrators can then configure an authenticator app from **Admin Profile → Security Settings** using the displayed manual TOTP key. Setup is enabled only after entering a valid code. Recovery codes are displayed once; store them securely.
+
 ## Local setup
 
 1. Install XAMPP (Apache, PHP, and MySQL/MariaDB), then clone or pull this repository into `C:\xampp\htdocs\EssayIQ`.

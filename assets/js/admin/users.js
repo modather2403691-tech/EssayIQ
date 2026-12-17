@@ -1,12 +1,10 @@
+const usersTable = document.getElementById('usersTable');
 const userSearch = document.getElementById('userSearch');
 const roleFilter = document.getElementById('roleFilter');
 const statusFilter = document.getElementById('statusFilter');
-const userTableBody = document.querySelector('#usersTable tbody');
-const userRows = () => [...document.querySelectorAll('#usersTable tbody tr')];
-const demoUsersKey = 'essayiq_demo_users_v1';
-const legacyAdminsKey = 'essayiq_demo_added_admins_v1';
-const userChangesKey = 'essayiq_demo_user_changes_v1';
-const roles = ['Student', 'Instructor', 'Administrator'];
+const userRows = () => [...usersTable.querySelectorAll('tbody tr')];
+const actionUrl = usersTable.dataset.actionUrl;
+const csrfToken = usersTable.dataset.csrfToken;
 
 const userModal = document.getElementById('userModal');
 const actionModal = document.getElementById('actionModal');
@@ -18,31 +16,10 @@ const roleSelectWrap = document.getElementById('roleSelectWrap');
 let lastClickedButton = null;
 let pendingAction = null;
 
-function readStorage(key, fallback) {
-    try {
-        const value = JSON.parse(sessionStorage.getItem(key) || 'null');
-        return value === null ? fallback : value;
-    } catch (error) {
-        console.warn('Could not read demo user data:', error);
-        return fallback;
-    }
-}
-
-function writeStorage(key, value) {
-    try {
-        sessionStorage.setItem(key, JSON.stringify(value));
-        return true;
-    } catch (error) {
-        console.warn('Could not save demo user data:', error);
-        return false;
-    }
-}
-
 function openModal(modal, trigger) {
     lastClickedButton = trigger;
     modal.hidden = false;
-    const closeButton = modal.querySelector('.ieg-modal-close');
-    if (closeButton) closeButton.focus();
+    modal.querySelector('.ieg-modal-close')?.focus();
 }
 
 function closeModal(modal) {
@@ -51,18 +28,7 @@ function closeModal(modal) {
     if (lastClickedButton && document.contains(lastClickedButton)) lastClickedButton.focus();
 }
 
-function updateStatistics() {
-    const rows = userRows();
-    document.getElementById('totalUserCount').textContent = rows.length;
-    document.getElementById('studentCount').textContent =
-        rows.filter(row => row.dataset.role === 'Student').length;
-    document.getElementById('instructorCount').textContent =
-        rows.filter(row => row.dataset.role === 'Instructor').length;
-    document.getElementById('activeCount').textContent =
-        rows.filter(row => row.dataset.status === 'Active').length;
-}
-
-function filterUsers() {
+function applyFilters() {
     const query = userSearch.value.toLowerCase().trim();
     const role = roleFilter.value;
     const status = statusFilter.value;
@@ -78,43 +44,16 @@ function filterUsers() {
     document.getElementById('noUsersMessage').style.display = visibleCount ? 'none' : 'block';
 }
 
-function addDemoAction(message) {
-    document.getElementById('emptyActionLog')?.remove();
-    const item = document.createElement('div');
-    item.className = 'ieg-user-log-entry';
-    const description = document.createElement('strong');
-    description.textContent = message;
-    const date = document.createElement('span');
-    date.textContent = new Date().toLocaleString();
-    item.append(description, date);
-    document.getElementById('userActionLog').prepend(item);
-
-    const events = readStorage('essayiq_demo_admin_actions_v1', []);
-    events.unshift({
-        id: 'DEMO-' + Date.now(),
-        admin: 'System Admin (Demo)',
-        action: message,
-        target: message,
-        date: new Date().toISOString(),
-        severity: /Deactivated/.test(message) ? 'Warning' : 'Info',
-        details: 'Browser-only demonstration event'
+async function sendAction(values) {
+    const body = new URLSearchParams({ ...values, csrf_token: csrfToken });
+    const response = await fetch(actionUrl, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body
     });
-    writeStorage('essayiq_demo_admin_actions_v1', events.slice(0, 50));
-}
-
-function saveRowChange(row) {
-    const changes = readStorage(userChangesKey, {});
-    changes[row.dataset.id] = {
-        role: row.dataset.role,
-        status: row.dataset.status
-    };
-    return writeStorage(userChangesKey, changes);
-}
-
-function activeAdministratorCount() {
-    return userRows().filter(row =>
-        row.dataset.role === 'Administrator' && row.dataset.status === 'Active'
-    ).length;
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.message || 'The request could not be completed.');
+    return result;
 }
 
 function bindUserRow(row) {
@@ -135,7 +74,7 @@ function bindUserRow(row) {
         pendingAction = { type: 'role', row };
         document.getElementById('actionModalTitle').textContent = 'Change User Role';
         document.getElementById('actionDescription').textContent =
-            'Select a new role for ' + row.dataset.name + '. Confirm to apply the demo change.';
+            'Choose the new role for ' + row.dataset.name + '.';
         roleSelectWrap.hidden = false;
         newRole.value = row.dataset.role;
         openModal(actionModal, roleButton);
@@ -153,75 +92,9 @@ function bindUserRow(row) {
     });
 }
 
-function addUserRow(user, bindActions = true) {
-    const row = document.createElement('tr');
-    Object.entries(user).forEach(([key, value]) => { row.dataset[key] = String(value); });
-
-    const cell = (value, className) => {
-        const td = document.createElement('td');
-        td.textContent = value;
-        if (className) td.className = className;
-        row.appendChild(td);
-        return td;
-    };
-    cell('#' + user.id);
-    cell(user.name);
-    cell(user.email);
-    cell(user.role, 'user-role');
-    const statusCell = cell('');
-    const badge = document.createElement('span');
-    badge.className = 'ieg-badge user-status ' +
-        (user.status === 'Active' ? 'ieg-badge-success' : 'ieg-badge-danger');
-    badge.textContent = user.status;
-    statusCell.appendChild(badge);
-    const actionCell = cell('');
-    const wrapper = document.createElement('div');
-    wrapper.className = 'ieg-user-actions';
-    [['View Details', 'view-user-btn'], ['Change Role', 'change-role-btn'],
-        [user.status === 'Active' ? 'Deactivate' : 'Activate', 'toggle-status-btn']]
-        .forEach(([label, className]) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'ieg-btn ieg-btn-outline ' + className;
-            button.textContent = label;
-            wrapper.appendChild(button);
-        });
-        actionCell.appendChild(wrapper);
-        userTableBody.appendChild(row);
-        if (bindActions) bindUserRow(row);
-}
-
-function restoreStoredUsers() {
-    const changes = readStorage(userChangesKey, {});
-    const storedUsers = readStorage(demoUsersKey, []);
-    const legacyAdmins = readStorage(legacyAdminsKey, []);
-    const users = Array.isArray(storedUsers) ? storedUsers : [];
-    const migratedAdmins = Array.isArray(legacyAdmins) ? legacyAdmins.map(admin => ({
-        id: admin.id, name: admin.name, email: admin.email, role: 'Administrator', status: 'Active'
-    })) : [];
-    [...users, ...migratedAdmins].filter(user =>
-        user && Number.isSafeInteger(Number(user.id)) && user.name && user.email &&
-        roles.includes(user.role) && ['Active', 'Inactive'].includes(user.status)
-    ).forEach(user => addUserRow(user, false));
-
-    userRows().forEach(row => {
-        const change = changes[row.dataset.id];
-        if (!change || !roles.includes(change.role) || !['Active', 'Inactive'].includes(change.status)) return;
-        row.dataset.role = change.role;
-        row.dataset.status = change.status;
-        row.querySelector('.user-role').textContent = change.role;
-        const badge = row.querySelector('.user-status');
-        badge.textContent = change.status;
-        badge.classList.toggle('ieg-badge-success', change.status === 'Active');
-        badge.classList.toggle('ieg-badge-danger', change.status === 'Inactive');
-        row.querySelector('.toggle-status-btn').textContent =
-            change.status === 'Active' ? 'Deactivate' : 'Activate';
-    });
-}
-
-userSearch.addEventListener('input', filterUsers);
-roleFilter.addEventListener('change', filterUsers);
-statusFilter.addEventListener('change', filterUsers);
+userSearch.addEventListener('input', applyFilters);
+roleFilter.addEventListener('change', applyFilters);
+statusFilter.addEventListener('change', applyFilters);
 
 document.getElementById('addUserButton').addEventListener('click', function () {
     addUserForm.reset();
@@ -232,90 +105,55 @@ document.getElementById('addUserButton').addEventListener('click', function () {
 document.getElementById('closeAddUser').addEventListener('click', () => closeModal(addUserModal));
 document.getElementById('cancelAddUser').addEventListener('click', () => closeModal(addUserModal));
 
-addUserForm.addEventListener('submit', event => {
+addUserForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const name = document.getElementById('userName').value.trim().replace(/\s+/g, ' ');
-    const email = document.getElementById('userEmail').value.trim().toLowerCase();
-    const role = document.getElementById('userRole').value;
-    const status = document.getElementById('userStatus').value;
-    if (!addUserForm.reportValidity() || !name || !roles.includes(role)) return;
-    if (userRows().some(row => row.dataset.email.toLowerCase() === email)) {
-        addUserError.textContent = 'This email is already registered in the demo table.';
+    addUserError.hidden = true;
+    if (!addUserForm.reportValidity()) return;
+
+    const submitButton = addUserForm.querySelector('[type="submit"]');
+    submitButton.disabled = true;
+    try {
+        await sendAction({
+            action: 'create',
+            name: document.getElementById('userName').value.trim(),
+            email: document.getElementById('userEmail').value.trim().toLowerCase(),
+            password: document.getElementById('userPassword').value,
+            role: document.getElementById('userRole').value,
+            status: document.getElementById('userStatus').value
+        });
+        window.location.reload();
+    } catch (error) {
+        addUserError.textContent = error.message;
         addUserError.hidden = false;
-        return;
+    } finally {
+        submitButton.disabled = false;
     }
-    const id = Math.max(0, ...userRows().map(row => Number(row.dataset.id) || 0)) + 1;
-    const user = { id, name, email, role, status };
-    const storedUsers = readStorage(demoUsersKey, []);
-    if (!writeStorage(demoUsersKey, [...(Array.isArray(storedUsers) ? storedUsers : []), user])) {
-        addUserError.textContent = 'Browser storage is unavailable; the demo user was not saved.';
-        addUserError.hidden = false;
-        return;
-    }
-    addUserRow(user);
-    updateStatistics();
-    filterUsers();
-    addDemoAction('Created demo user: ' + name + ' (' + email + ')');
-    closeModal(addUserModal);
 });
 
-document.getElementById('confirmAction').addEventListener('click', () => {
+document.getElementById('confirmAction').addEventListener('click', async event => {
     if (!pendingAction) return;
+    const button = event.currentTarget;
     const { type, row, nextStatus } = pendingAction;
-    if (type === 'role') {
-        const oldRole = row.dataset.role;
-        const selectedRole = newRole.value;
-        if (!roles.includes(selectedRole) || selectedRole === oldRole) {
-            closeModal(actionModal);
-            return;
-        }
-        if (oldRole === 'Administrator' && row.dataset.status === 'Active' &&
-            selectedRole !== 'Administrator' && activeAdministratorCount() <= 1) {
-            document.getElementById('actionDescription').textContent =
-                'The last active Administrator cannot be changed to another role.';
-            return;
-        }
-        row.dataset.role = selectedRole;
-        row.querySelector('.user-role').textContent = selectedRole;
-        if (!saveRowChange(row)) {
-            row.dataset.role = oldRole;
-            row.querySelector('.user-role').textContent = oldRole;
-            document.getElementById('actionDescription').textContent =
-                'Browser storage is unavailable; the role was not changed.';
-            return;
-        }
-        addDemoAction('Changed ' + row.dataset.name + ' role: ' + oldRole + ' -> ' + selectedRole);
-    } else if (type === 'status') {
-        if (row.dataset.role === 'Administrator' && row.dataset.status === 'Active' &&
-            nextStatus === 'Inactive' && activeAdministratorCount() <= 1) {
-            document.getElementById('actionDescription').textContent =
-                'The last active Administrator cannot be deactivated.';
-            return;
-        }
-        const oldStatus = row.dataset.status;
-        row.dataset.status = nextStatus;
-        const badge = row.querySelector('.user-status');
-        badge.textContent = nextStatus;
-        badge.classList.toggle('ieg-badge-success', nextStatus === 'Active');
-        badge.classList.toggle('ieg-badge-danger', nextStatus === 'Inactive');
-        row.querySelector('.toggle-status-btn').textContent =
-            nextStatus === 'Active' ? 'Deactivate' : 'Activate';
-        if (!saveRowChange(row)) {
-            row.dataset.status = oldStatus;
-            badge.textContent = oldStatus;
-            badge.classList.toggle('ieg-badge-success', oldStatus === 'Active');
-            badge.classList.toggle('ieg-badge-danger', oldStatus === 'Inactive');
-            row.querySelector('.toggle-status-btn').textContent =
-                oldStatus === 'Active' ? 'Deactivate' : 'Activate';
-            document.getElementById('actionDescription').textContent =
-                'Browser storage is unavailable; the account status was not changed.';
-            return;
-        }
-        addDemoAction((nextStatus === 'Active' ? 'Activated ' : 'Deactivated ') + row.dataset.name);
+    const role = type === 'role' ? newRole.value : '';
+    if (type === 'role' && role === row.dataset.role) {
+        closeModal(actionModal);
+        return;
     }
-    updateStatistics();
-    filterUsers();
-    closeModal(actionModal);
+
+    button.disabled = true;
+    try {
+        await sendAction({
+            action: type,
+            user_id: row.dataset.id,
+            role,
+            status: nextStatus || ''
+        });
+        window.location.reload();
+    } catch (error) {
+        document.getElementById('actionDescription').textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
 });
 
 document.getElementById('closeUserModal').addEventListener('click', () => closeModal(userModal));
@@ -352,7 +190,5 @@ document.addEventListener('keydown', event => {
     else if (!userModal.hidden) closeModal(userModal);
 });
 
-restoreStoredUsers();
 userRows().forEach(bindUserRow);
-updateStatistics();
-filterUsers();
+applyFilters();
