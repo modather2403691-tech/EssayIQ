@@ -49,9 +49,9 @@ $current_page = basename($_SERVER['PHP_SELF']);
             Grading Criteria
         </a>
 
-        <a href="#">
-            Logout
-        </a>
+       <a href="../auth/logout.php">
+    Logout
+</a>
 
     </div>
 
