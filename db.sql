@@ -1,6 +1,7 @@
 
 -- EssayIQ database schema for MySQL/MariaDB.
 -- Import this file with phpMyAdmin or the mysql command-line client.
+-- This creates an empty database schema; it does not copy local user data.
 
 CREATE DATABASE IF NOT EXISTS `essayiq`
     CHARACTER SET utf8mb4
@@ -111,6 +112,121 @@ CREATE TABLE IF NOT EXISTS `password_resets` (
     UNIQUE KEY `uq_password_resets_token_hash` (`token_hash`),
     KEY `idx_password_resets_user_id` (`user_id`),
     CONSTRAINT `fk_password_resets_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 6. GRADING CRITERIA
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `grading_criteria` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `assignment_id` INT NOT NULL,
+    `criterion_name` VARCHAR(100) NOT NULL,
+    `weight` TINYINT UNSIGNED NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_assignment_criterion` (`assignment_id`, `criterion_name`),
+    CONSTRAINT `fk_grading_criteria_assignment`
+        FOREIGN KEY (`assignment_id`) REFERENCES `assignments` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 7. SUBMISSION CRITERION SCORES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `submission_criteria` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `submission_id` INT NOT NULL,
+    `criterion_name` VARCHAR(100) NOT NULL,
+    `score` DECIMAL(5,2) NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_submission_criterion` (`submission_id`, `criterion_name`),
+    CONSTRAINT `fk_submission_criteria_submission`
+        FOREIGN KEY (`submission_id`) REFERENCES `submissions` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 8. FORUM POSTS
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `forum_posts` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `user_id` INT NOT NULL,
+    `category` ENUM('question', 'discussion') NOT NULL,
+    `title` VARCHAR(200) NOT NULL,
+    `body` TEXT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_forum_posts_user` (`user_id`),
+    KEY `idx_forum_posts_created` (`created_at`),
+    CONSTRAINT `fk_forum_posts_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 9. FORUM REPLIES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `forum_replies` (
+    `id` INT NOT NULL AUTO_INCREMENT,
+    `post_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `body` TEXT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_forum_replies_post` (`post_id`),
+    CONSTRAINT `fk_forum_replies_post`
+        FOREIGN KEY (`post_id`) REFERENCES `forum_posts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_forum_replies_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 10. FORUM POST LIKES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `forum_post_likes` (
+    `post_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`post_id`, `user_id`),
+    CONSTRAINT `fk_forum_post_likes_post`
+        FOREIGN KEY (`post_id`) REFERENCES `forum_posts` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_forum_post_likes_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- =========================================
+-- 11. FORUM REPLY LIKES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS `forum_reply_likes` (
+    `reply_id` INT NOT NULL,
+    `user_id` INT NOT NULL,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`reply_id`, `user_id`),
+    CONSTRAINT `fk_forum_reply_likes_reply`
+        FOREIGN KEY (`reply_id`) REFERENCES `forum_replies` (`id`)
+        ON DELETE CASCADE,
+    CONSTRAINT `fk_forum_reply_likes_user`
         FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
         ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
