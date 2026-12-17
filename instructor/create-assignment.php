@@ -21,16 +21,51 @@ $description = "";
 $instructions = "";
 $dueDate = "";
 $maxScore = "100";
+$courseId = "";
+
+// Fetch courses belonging to this instructor
+$courses = [];
+
+$courseStmt = $conn->prepare(
+    "SELECT id, course_name
+     FROM courses
+     WHERE instructor_id = ?
+     ORDER BY course_name ASC"
+);
+
+if ($courseStmt) {
+    $courseStmt->bind_param("i", $instructorId);
+    $courseStmt->execute();
+
+    $courseResult = $courseStmt->get_result();
+
+    while ($row = $courseResult->fetch_assoc()) {
+        $courses[] = $row;
+    }
+
+    $courseStmt->close();
+} else {
+    $error = "Could not load your courses.";
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    $courseId = trim($_POST['course_id'] ?? '');
     $title = trim($_POST['title'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $instructions = trim($_POST['instructions'] ?? '');
     $dueDate = trim($_POST['due_date'] ?? '');
     $maxScore = trim($_POST['max_score'] ?? '100');
 
-    if ($title === '' || $description === '') {
+    if (empty($courses)) {
+
+        $error = "You need to create a course before creating an assignment.";
+
+    } elseif ($courseId === '' || filter_var($courseId, FILTER_VALIDATE_INT) === false || (int)$courseId < 1) {
+
+        $error = "Please select a course.";
+
+    } elseif ($title === '' || $description === '') {
 
         $error = "Please enter the assignment title and description.";
 
@@ -48,9 +83,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } else {
 
+        // Verify that the selected course belongs to this instructor
+        $selectedCourse = false;
+
+        foreach ($courses as $course) {
+            if ((int)$course['id'] === (int)$courseId) {
+                $selectedCourse = true;
+                break;
+            }
+        }
+
+        if (!$selectedCourse) {
+            $error = "Invalid course selection.";
+        }
+
         $savedDueDate = null;
 
-        if ($dueDate !== '') {
+        if ($error === '' && $dueDate !== '') {
 
             $date = DateTime::createFromFormat(
                 '!Y-m-d\TH:i',
@@ -78,18 +127,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($error === '') {
 
             $score = (int)$maxScore;
+            $selectedCourseId = (int)$courseId;
 
             $stmt = $conn->prepare(
                 "INSERT INTO assignments
                 (
                     instructor_id,
+                    course_id,
                     title,
                     description,
                     instructions,
                     due_date,
                     max_score
                 )
-                VALUES (?, ?, ?, ?, ?, ?)"
+                VALUES (?, ?, ?, ?, ?, ?, ?)"
             );
 
             if (!$stmt) {
@@ -99,8 +150,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
 
                 $stmt->bind_param(
-                    "issssi",
+                    "iissssi",
                     $instructorId,
+                    $selectedCourseId,
                     $title,
                     $description,
                     $instructions,
@@ -123,7 +175,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 $stmt->close();
-
             }
         }
     }
@@ -141,7 +192,6 @@ function e($value) {
 <head>
 
     <meta charset="UTF-8">
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Create Assignment | EssayIQ</title>
@@ -199,7 +249,8 @@ function e($value) {
         }
 
         .form-group input,
-        .form-group textarea {
+        .form-group textarea,
+        .form-group select {
             width: 100%;
             padding: 13px 15px;
             border: 1px solid var(--glass-border);
@@ -217,7 +268,8 @@ function e($value) {
         }
 
         .form-group input:focus,
-        .form-group textarea:focus {
+        .form-group textarea:focus,
+        .form-group select:focus {
             border-color: var(--cyan);
             box-shadow: 0 0 0 3px rgba(34, 211, 238, .1);
         }
@@ -225,6 +277,11 @@ function e($value) {
         .form-group input::placeholder,
         .form-group textarea::placeholder {
             color: var(--muted);
+        }
+
+        .form-group select option {
+            background: #111b35;
+            color: white;
         }
 
         .form-group input[type="datetime-local"] {
@@ -329,6 +386,43 @@ function e($value) {
 
             <div class="form-group">
 
+                <label for="course_id">Select Course *</label>
+
+                <select
+                    id="course_id"
+                    name="course_id"
+                    required
+                    <?= empty($courses) ? 'disabled' : '' ?>
+                >
+
+                    <option value="">-- Choose a Course --</option>
+
+                    <?php foreach ($courses as $course): ?>
+
+                        <option
+                            value="<?= e($course['id']) ?>"
+                            <?= (string)$courseId === (string)$course['id'] ? 'selected' : '' ?>
+                        >
+                            <?= e($course['course_name']) ?>
+                        </option>
+
+                    <?php endforeach; ?>
+
+                </select>
+
+                <?php if (empty($courses)): ?>
+                    <p style="color: var(--muted); margin-top: 10px;">
+                        You haven't created any courses yet.
+                        <a href="create-course.php" style="color: var(--cyan);">
+                            Create your first course
+                        </a>
+                    </p>
+                <?php endif; ?>
+
+            </div>
+
+            <div class="form-group">
+
                 <label for="title">Assignment Title *</label>
 
                 <input
@@ -401,7 +495,11 @@ function e($value) {
 
             <div class="form-actions">
 
-                <button type="submit" class="create-button">
+                <button
+                    type="submit"
+                    class="create-button"
+                    <?= empty($courses) ? 'disabled' : '' ?>
+                >
                     + Create Assignment
                 </button>
 

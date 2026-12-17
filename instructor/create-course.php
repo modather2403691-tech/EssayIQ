@@ -1,7 +1,7 @@
+
 <?php
 session_start();
 
-// Allow access only to instructors.
 if (
     empty($_SESSION['user_id']) ||
     ($_SESSION['user_role'] ?? $_SESSION['role'] ?? '') !== 'instructor'
@@ -11,6 +11,7 @@ if (
 }
 
 mysqli_report(MYSQLI_REPORT_OFF);
+
 $db = new mysqli('localhost', 'root', '', 'essayiq');
 
 if ($db->connect_error) {
@@ -24,84 +25,53 @@ $title = '';
 $description = '';
 $error = '';
 
-// Escape text before displaying it in HTML.
 function create_course_h($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
-try {
-    // Read the course table columns to identify the course-name column.
-    $columnsResult = $db->query('SHOW COLUMNS FROM courses');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if (!$columnsResult) {
-        throw new RuntimeException('Could not read the courses table.');
-    }
+    $title = trim($_POST['title'] ?? '');
+    $description = trim($_POST['description'] ?? '');
 
-    $columns = [];
-
-    while ($column = $columnsResult->fetch_assoc()) {
-        $columns[] = $column['Field'];
-    }
-
-    // Support databases where the course name is stored as "title" or "name".
-    if (in_array('title', $columns, true)) {
-        $nameColumn = 'title';
-    } elseif (in_array('name', $columns, true)) {
-        $nameColumn = 'name';
+    if ($title === '' || mb_strlen($title) > 150) {
+        $error = 'Enter a course name up to 150 characters.';
+    } elseif ($description === '') {
+        $error = 'Enter a course description.';
     } else {
-        throw new RuntimeException(
-            'The courses table needs a title or name column.'
+
+        $stmt = $db->prepare(
+            "INSERT INTO courses
+            (instructor_id, course_name, description)
+            VALUES (?, ?, ?)"
         );
-    }
 
-    // Check that the other required columns exist.
-    if (
-        !in_array('instructor_id', $columns, true) ||
-        !in_array('description', $columns, true)
-    ) {
-        throw new RuntimeException(
-            'The courses table is missing required columns.'
-        );
-    }
-
-    // Process the form after the instructor submits it.
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $title = trim($_POST['title'] ?? '');
-        $description = trim($_POST['description'] ?? '');
-
-        // Validate the entered course name and description.
-        if ($title === '' || mb_strlen($title) > 200) {
-            $error = 'Enter a course name up to 200 characters.';
-        } elseif ($description === '') {
-            $error = 'Enter a course description.';
+        if (!$stmt) {
+            $error = 'Could not prepare the course.';
         } else {
-            // Save the course and connect it to the logged-in instructor.
-            $stmt = $db->prepare(
-                "INSERT INTO courses (`$nameColumn`, description, instructor_id)
-                 VALUES (?, ?, ?)"
+
+            $stmt->bind_param(
+                'iss',
+                $instructorId,
+                $title,
+                $description
             );
 
-            if (!$stmt) {
-                throw new RuntimeException('Could not prepare the course.');
+            if ($stmt->execute()) {
+
+                $stmt->close();
+                $db->close();
+
+                header('Location: courses.php?created=1');
+                exit;
+
+            } else {
+                $error = 'Could not save the course.';
+                $stmt->close();
             }
-
-            $stmt->bind_param('ssi', $title, $description, $instructorId);
-
-            if (!$stmt->execute()) {
-                throw new RuntimeException('Could not save the course.');
-            }
-
-            $stmt->close();
-            $db->close();
-
-            // Return to the courses list after a successful save.
-            header('Location: courses.php?created=1');
-            exit;
         }
     }
-} catch (Throwable $e) {
-    $error = $e->getMessage();
 }
 
 $db->close();
@@ -115,17 +85,20 @@ $db->close();
     <title>Create Course | EssayIQ</title>
     <link rel="stylesheet" href="../assets/css/instructor.css?v=3">
 </head>
+
 <body class="create-course-page">
 
 <?php include __DIR__ . '/navbar.php'; ?>
 
 <main class="container">
+
     <section class="page-header">
         <h1>New <span class="gradient-text">Course</span></h1>
         <p>Create a course for your students.</p>
     </section>
 
     <section class="criteria-card">
+
         <?php if ($error !== ''): ?>
             <p role="alert">
                 <?= create_course_h($error) ?>
@@ -133,13 +106,15 @@ $db->close();
         <?php endif; ?>
 
         <form method="post" action="create-course.php">
+
             <div class="form-group">
                 <label for="course-title">Course name</label>
+
                 <input
                     id="course-title"
                     name="title"
                     type="text"
-                    maxlength="200"
+                    maxlength="150"
                     required
                     value="<?= create_course_h($title) ?>"
                 >
@@ -147,6 +122,7 @@ $db->close();
 
             <div class="form-group">
                 <label for="course-description">Description</label>
+
                 <textarea
                     id="course-description"
                     name="description"
@@ -161,8 +137,11 @@ $db->close();
             <a class="btn btn-ghost" href="courses.php">
                 Cancel
             </a>
+
         </form>
+
     </section>
+
 </main>
 
 </body>
