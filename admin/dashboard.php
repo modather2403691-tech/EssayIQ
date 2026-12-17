@@ -1,3 +1,33 @@
+<?php
+require_once __DIR__ . '/../includes/admin-auth.php';
+require_once __DIR__ . '/../includes/admin-data.php';
+
+$studentCount = (int) $conn->query("SELECT COUNT(*) AS total FROM users WHERE role = 'student'")->fetch_assoc()['total'];
+$instructorCount = (int) $conn->query("SELECT COUNT(*) AS total FROM users WHERE role = 'instructor'")->fetch_assoc()['total'];
+$essayCount = (int) $conn->query('SELECT COUNT(*) AS total FROM submissions')->fetch_assoc()['total'];
+$pendingCount = (int) $conn->query("SELECT COUNT(*) AS total FROM submissions WHERE LOWER(status) = 'pending'")->fetch_assoc()['total'];
+
+$recentSubmissions = $conn->query(
+    'SELECT s.id, u.name AS student_name, a.title AS assignment_title, s.status, s.grade
+     FROM submissions s
+     INNER JOIN users u ON u.id = s.student_id
+     INNER JOIN assignments a ON a.id = s.assignment_id
+     ORDER BY s.submitted_at DESC, s.id DESC LIMIT 5'
+)->fetch_all(MYSQLI_ASSOC);
+
+$recentActivities = $conn->query(
+    'SELECT admin_name, action, summary, created_at
+     FROM admin_activity_logs ORDER BY created_at DESC, id DESC LIMIT 5'
+)->fetch_all(MYSQLI_ASSOC);
+
+$riskAssessments = essayiq_get_risk_assessments($conn);
+$riskCounts = ['High' => 0, 'Medium' => 0, 'Low' => 0, 'Not Assessed' => 0];
+foreach ($riskAssessments as $assessment) {
+    $riskCounts[$assessment['risk_level']]++;
+}
+$riskQueue = array_values(array_filter($riskAssessments, static fn($item) => in_array($item['risk_level'], ['High', 'Medium'], true)));
+$riskQueue = array_slice($riskQueue, 0, 5);
+?>
 
 
 <!DOCTYPE html>
@@ -34,15 +64,15 @@
       <span class="ieg-admin-role-label">Administrator</span>
       <a class="ieg-admin-profile ieg-admin-profile-link" href="/EssayIQ/admin/profile.php" aria-label="Open Admin Profile">
         <span class="ieg-admin-avatar ieg-avatar-photo ieg-photo-clip" id="navAdminAvatar"><span id="navAdminInitials">A</span><img id="navAdminPhoto" alt="" hidden></span>
-        <span class="ieg-admin-profile-info"><strong id="navAdminName">System Admin</strong><small>Admin Account</small></span>
+        <span class="ieg-admin-profile-info"><strong id="navAdminName"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></strong><small>Admin Account</small></span>
       </a>
       <button type="button" class="ieg-admin-logout" id="adminLogoutBtn"><span aria-hidden="true">↪</span> Logout</button>
     </div>
   </div>
 </header>
 <script
-  src="/EssayIQ/assets/js/admin/common.js"
-  data-logout-url="/EssayIQ/index.php"
+  src="/EssayIQ/assets/js/admin/common.js?v=2"
+  data-logout-url="/EssayIQ/auth/logout.php" data-admin-name="<?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?>" data-admin-photo="<?= htmlspecialchars($adminPhotoUrl ?? '', ENT_QUOTES, 'UTF-8') ?>"
 ></script>
 <div class="ieg-dashboard-layout">
 
@@ -180,106 +210,78 @@
     </div>
 
     <section class="ieg-stats-grid" aria-label="System statistics">
-              <div class="ieg-card"><p>Total Students</p><div class="ieg-stat-number">150</div></div>
-              <div class="ieg-card"><p>Total Instructors</p><div class="ieg-stat-number">12</div></div>
-              <div class="ieg-card"><p>Total Essays</p><div class="ieg-stat-number">320</div></div>
-              <div class="ieg-card"><p>Pending Reviews</p><div class="ieg-stat-number">18</div></div>
+              <div class="ieg-card"><p>Total Students</p><div class="ieg-stat-number"><?= $studentCount ?></div></div>
+              <div class="ieg-card"><p>Total Instructors</p><div class="ieg-stat-number"><?= $instructorCount ?></div></div>
+              <div class="ieg-card"><p>Total Essays</p><div class="ieg-stat-number"><?= $essayCount ?></div></div>
+              <div class="ieg-card"><p>Pending Reviews</p><div class="ieg-stat-number"><?= $pendingCount ?></div></div>
           </section>
 
-    <!-- Intelligent Academic Risk Monitor: Phase 1 demo overview -->
     <section class="ieg-card ieg-dashboard-section" aria-labelledby="riskOverviewHeading">
-      <div class="ieg-dashboard-heading" style="margin-bottom:18px;">
-        <div>
-          <h2 class="ieg-card-title" id="riskOverviewHeading">Academic Risk Overview</h2>
-          <p class="ieg-page-description">Explainable review priorities based on demo grades, similarity and submission status.</p>
-        </div>
-        <a class="ieg-btn ieg-btn-primary" href="risk-monitor.php">View Risk Monitor</a>
-      </div>
-
-      <div class="ieg-stats-grid" aria-label="Risk level statistics">
-                  <div class="ieg-card">
-            <p>High Priority</p>
-            <div class="ieg-stat-number">1</div>
-          </div>
-                  <div class="ieg-card">
-            <p>Medium Priority</p>
-            <div class="ieg-stat-number">1</div>
-          </div>
-                  <div class="ieg-card">
-            <p>Low Priority</p>
-            <div class="ieg-stat-number">2</div>
-          </div>
-                  <div class="ieg-card">
-            <p>Not Assessed</p>
-            <div class="ieg-stat-number">2</div>
-          </div>
-              </div>
-
-      <h3 class="ieg-card-title" style="margin-top:24px;">Priority Review Queue</h3>
-      <div class="ieg-table-wrapper">
-        <table class="ieg-table">
-          <thead><tr><th scope="col">Essay ID</th><th scope="col">Student</th><th scope="col">Essay</th><th scope="col">Grade</th><th scope="col">Similarity</th><th scope="col">Risk Level</th><th scope="col">Why Flagged?</th></tr></thead>
-          <tbody>
-                      <tr>
-              <td>#103</td>
-              <td>Mona Adel</td>
-              <td>Ethics in Technology</td>
-              <td>62%</td>
-              <td>78%</td>
-              <td><span class="ieg-badge ieg-badge-danger">High</span></td>
-              <td>Grade below 65%; Similarity 70% or higher; Previously flagged</td>
-            </tr>
-                      <tr>
-              <td>#106</td>
-              <td>Youssef Adel</td>
-              <td>Social Media and Society</td>
-              <td>73%</td>
-              <td>46%</td>
-              <td><span class="ieg-badge ieg-badge-warning">Medium</span></td>
-              <td>Grade below 75%; Similarity 40% or higher; Previously flagged</td>
-            </tr>
-                    </tbody>
-        </table>
-      </div>
-
-    </section>
+  <div class="ieg-dashboard-heading" style="margin-bottom:18px;">
+    <div>
+      <h2 class="ieg-card-title" id="riskOverviewHeading">Academic Risk Overview</h2>
+      <p class="ieg-page-description">Review priorities use the latest available grade and similarity results.</p>
+    </div>
+    <a class="ieg-btn ieg-btn-primary" href="risk-monitor.php">View Risk Monitor</a>
+  </div>
+  <div class="ieg-stats-grid" aria-label="Risk level statistics">
+    <?php foreach (['High' => 'High Priority', 'Medium' => 'Medium Priority', 'Low' => 'Low Priority', 'Not Assessed' => 'Not Assessed'] as $level => $label): ?>
+      <div class="ieg-card"><p><?= $label ?></p><div class="ieg-stat-number"><?= $riskCounts[$level] ?></div></div>
+    <?php endforeach; ?>
+  </div>
+  <h3 class="ieg-card-title" style="margin-top:24px;">Priority Review Queue</h3>
+  <div class="ieg-table-wrapper">
+    <table class="ieg-table">
+      <thead><tr><th scope="col">Essay ID</th><th scope="col">Student</th><th scope="col">Essay</th><th scope="col">Grade</th><th scope="col">Similarity</th><th scope="col">Risk Level</th><th scope="col">Why Flagged?</th></tr></thead>
+      <tbody>
+      <?php foreach ($riskQueue as $item): ?>
+        <?php $riskClass = $item['risk_level'] === 'High' ? 'ieg-badge-danger' : 'ieg-badge-warning'; ?>
+        <tr>
+          <td>#<?= (int) $item['id'] ?></td>
+          <td><?= htmlspecialchars($item['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
+          <td><?= htmlspecialchars($item['assignment_title'], ENT_QUOTES, 'UTF-8') ?></td>
+          <td><?= $item['grade'] === null ? '—' : htmlspecialchars((string) $item['grade'], ENT_QUOTES, 'UTF-8') . '%' ?></td>
+          <td><?= $item['similarity'] === null ? '—' : htmlspecialchars((string) $item['similarity'], ENT_QUOTES, 'UTF-8') . '%' ?></td>
+          <td><span class="ieg-badge <?= $riskClass ?>"><?= htmlspecialchars($item['risk_level'], ENT_QUOTES, 'UTF-8') ?></span></td>
+          <td><?= htmlspecialchars($item['risk_reasons'] ? implode('; ', $item['risk_reasons']) : 'Review using available results.', ENT_QUOTES, 'UTF-8') ?></td>
+        </tr>
+      <?php endforeach; ?>
+      <?php if (!$riskQueue): ?><tr><td colspan="7">No submissions currently meet the review thresholds.</td></tr><?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</section>
 
     <section class="ieg-card ieg-dashboard-section">
-      <h2 class="ieg-card-title">Recent Submissions</h2>
-      <div class="ieg-table-wrapper"><table class="ieg-table">
-        <thead><tr><th scope="col">ID</th><th scope="col">Student</th><th scope="col">Assignment</th><th scope="col">Status</th><th scope="col">Grade</th></tr></thead>
-        <tbody>
-                  <tr>
-            <td>#1024</td>
-            <td>Ahmed Ali</td>
-            <td>Climate Change Essay</td>
-            <td><span class="ieg-badge ieg-badge-success">Graded</span></td>
-            <td>88%</td>
-          </tr>
-                  <tr>
-            <td>#1025</td>
-            <td>Sara Mohamed</td>
-            <td>Artificial Intelligence</td>
-            <td><span class="ieg-badge ieg-badge-warning">Pending</span></td>
-            <td>—</td>
-          </tr>
-                  <tr>
-            <td>#1026</td>
-            <td>Omar Hassan</td>
-            <td>Online Education</td>
-            <td><span class="ieg-badge ieg-badge-success">Graded</span></td>
-            <td>92%</td>
-          </tr>
-                </tbody>
-      </table></div>
-    </section>
+  <h2 class="ieg-card-title">Recent Submissions</h2>
+  <div class="ieg-table-wrapper"><table class="ieg-table">
+    <thead><tr><th scope="col">ID</th><th scope="col">Student</th><th scope="col">Assignment</th><th scope="col">Status</th><th scope="col">Grade</th></tr></thead>
+    <tbody>
+    <?php foreach ($recentSubmissions as $submission): ?>
+      <?php $submissionStatus = (string) $submission['status']; $statusClass = strtolower($submissionStatus) === 'graded' ? 'ieg-badge-success' : 'ieg-badge-warning'; ?>
+      <tr>
+        <td>#<?= (int) $submission['id'] ?></td>
+        <td><?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
+        <td><?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?></td>
+        <td><span class="ieg-badge <?= $statusClass ?>"><?= htmlspecialchars($submissionStatus, ENT_QUOTES, 'UTF-8') ?></span></td>
+        <td><?= $submission['grade'] === null ? '—' : htmlspecialchars((string) $submission['grade'], ENT_QUOTES, 'UTF-8') . '%' ?></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$recentSubmissions): ?><tr><td colspan="5">No essays have been submitted yet.</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+</section>
 
     <section class="ieg-card ieg-dashboard-section">
-      <h2 class="ieg-card-title">Recent Activities</h2>
-              <div class="ieg-activity-item"><div><strong>New student registered</strong><p>Ahmed Ali</p></div><span>10 minutes ago</span></div>
-              <div class="ieg-activity-item"><div><strong>Essay graded successfully</strong><p>Omar Hassan</p></div><span>25 minutes ago</span></div>
-              <div class="ieg-activity-item"><div><strong>Instructor account created</strong><p>Admin</p></div><span>1 hour ago</span></div>
-          </section>
+  <h2 class="ieg-card-title">Recent Activities</h2>
+  <?php foreach ($recentActivities as $activity): ?>
+    <div class="ieg-activity-item">
+      <div><strong><?= htmlspecialchars(ucwords(str_replace('_', ' ', $activity['action'])), ENT_QUOTES, 'UTF-8') ?></strong><p><?= htmlspecialchars($activity['summary'], ENT_QUOTES, 'UTF-8') ?></p></div>
+      <span><?= htmlspecialchars(date('M j, g:i A', strtotime($activity['created_at'])), ENT_QUOTES, 'UTF-8') ?></span>
+    </div>
+  <?php endforeach; ?>
+  <?php if (!$recentActivities): ?><p class="ieg-muted-note">No administrative activity recorded yet.</p><?php endif; ?>
+</section>
 
     <section class="ieg-card ieg-dashboard-section">
       <h2 class="ieg-card-title">Quick Actions</h2>

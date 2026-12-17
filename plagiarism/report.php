@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../includes/admin-auth.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,13 +24,17 @@
         <div class="ieg-admin-nav-actions">
             <span class="ieg-admin-role-label">Administrator</span>
             <a class="ieg-admin-profile ieg-admin-profile-link" href="../admin/profile.php" aria-label="Open Admin Profile">
-                <span class="ieg-admin-avatar">A</span>
-                <span class="ieg-admin-profile-info"><strong>System Admin</strong><small>Admin Account</small></span>
+                <span class="ieg-admin-avatar ieg-avatar-photo ieg-photo-clip" id="navAdminAvatar"><span id="navAdminInitials">A</span><img id="navAdminPhoto" alt="" hidden></span>
+                <span class="ieg-admin-profile-info"><strong id="navAdminName"><?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?></strong><small>Admin Account</small></span>
             </a>
-            <a class="ieg-admin-logout" href="../index.php">Logout</a>
+            <button type="button" class="ieg-admin-logout" id="adminLogoutBtn">Logout</button>
         </div>
     </div>
 </header>
+<script src="/EssayIQ/assets/js/admin/common.js?v=2"
+        data-logout-url="/EssayIQ/auth/logout.php"
+        data-admin-name="<?= htmlspecialchars($_SESSION['user_name'] ?? 'Administrator', ENT_QUOTES, 'UTF-8') ?>"
+        data-admin-photo="<?= htmlspecialchars($adminPhotoUrl ?? '', ENT_QUOTES, 'UTF-8') ?>"></script>
 
 <div class="ieg-dashboard-layout">
     <aside class="ieg-sidebar" aria-label="Module navigation">

@@ -1,44 +1,54 @@
 (function () {
-    const profileKey = 'essayiq_admin_profile_v1';
     const script = document.currentScript;
-    const logoutUrl = script?.dataset.logoutUrl || '/EssayIQ/index.php';
+    const logoutUrl = script?.dataset.logoutUrl || '/EssayIQ/auth/logout.php';
 
     function initials(name) {
         return name.trim().split(/\s+/).slice(0, 2)
             .map(part => part[0]?.toUpperCase() || '').join('') || 'A';
     }
 
-    window.iegRefreshAdminNavbar = function () {
-        let profile = {};
-        try {
-            profile = JSON.parse(sessionStorage.getItem(profileKey) || '{}') || {};
-        } catch (error) {
-            console.warn('Could not read admin profile:', error);
-        }
-        const name = typeof profile.name === 'string' && profile.name.trim()
-            ? profile.name : 'System Admin';
-        document.getElementById('navAdminName').textContent = name;
+    window.iegRefreshAdminNavbar = function (photoOverride, nameOverride) {
+        const nameElement = document.getElementById('navAdminName');
         const image = document.getElementById('navAdminPhoto');
         const text = document.getElementById('navAdminInitials');
-        if (typeof profile.photo === 'string' &&
-            /^data:image\/(jpeg|png|webp);base64,/.test(profile.photo)) {
-            image.src = profile.photo;
-            image.hidden = false;
-            image.classList.add('is-visible');
-            text.hidden = true;
-            text.classList.add('is-hidden');
-        } else {
+        const currentName = nameOverride || script?.dataset.adminName || nameElement?.textContent || 'Administrator';
+        const photoUrl = typeof photoOverride === 'string'
+            ? photoOverride
+            : (script?.dataset.adminPhoto || '');
+
+        if (script && typeof photoOverride === 'string') script.dataset.adminPhoto = photoUrl;
+        if (script && nameOverride) script.dataset.adminName = currentName;
+        if (nameElement) nameElement.textContent = currentName;
+        if (!image || !text) return;
+
+        const showInitial = () => {
+            image.onload = null;
+            image.onerror = null;
             image.removeAttribute('src');
-            image.hidden = true;
             image.classList.remove('is-visible');
+            image.hidden = true;
             text.hidden = false;
-            text.classList.remove('is-hidden');
-            text.textContent = initials(name);
+            text.textContent = initials(currentName);
+        };
+
+        if (!photoUrl) {
+            showInitial();
+            return;
         }
+
+        image.onload = () => {
+            image.classList.add('is-visible');
+            image.hidden = false;
+            text.hidden = true;
+        };
+        image.onerror = showInitial;
+        image.hidden = false;
+        image.src = photoUrl;
+        if (image.complete && image.naturalWidth > 0) image.onload();
     };
 
     window.iegRefreshAdminNavbar();
-    document.getElementById('adminLogoutBtn').addEventListener('click', function () {
+    document.getElementById('adminLogoutBtn')?.addEventListener('click', function () {
         if (confirm('Leave the Admin Dashboard?')) {
             window.location.href = logoutUrl;
         }
