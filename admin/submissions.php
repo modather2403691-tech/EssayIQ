@@ -321,7 +321,7 @@ unset($submission);
     $similarityLabel = $submission['similarity'] === null ? '—' : (string) $submission['similarity'] . '%';
     $note = $displayStatus === 'Flagged' ? 'Review the latest grade and similarity results.' : ($displayStatus === 'Pending' ? 'Awaiting completed grading and similarity results.' : 'Latest saved grading result.');
 ?>
-<tr data-status="<?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?>" data-student="<?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?>" data-title="<?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?>">
+<tr id="submission-<?= (int) $submission['id'] ?>" data-status="<?= htmlspecialchars($displayStatus, ENT_QUOTES, 'UTF-8') ?>" data-student="<?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?>" data-title="<?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?>">
     <td>#<?= (int) $submission['id'] ?></td>
     <td><?= htmlspecialchars($submission['student_name'], ENT_QUOTES, 'UTF-8') ?></td>
     <td><?= htmlspecialchars($submission['assignment_title'], ENT_QUOTES, 'UTF-8') ?></td>

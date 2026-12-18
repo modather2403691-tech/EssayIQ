@@ -11,6 +11,47 @@
 	background: rgba(245, 158, 11, 0.08);
 }
 
+.ieg-plagiarism-thresholds {
+	margin: -10px 0 20px;
+}
+
+.ieg-plagiarism-scope {
+	padding: 7px 12px;
+	border: 1px solid rgba(34, 211, 238, 0.3);
+	border-radius: 30px;
+	color: var(--ieg-cyan);
+	background: rgba(34, 211, 238, 0.08);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.ieg-plagiarism-flash {
+	margin-bottom: 20px;
+	padding: 12px 14px;
+	border: 1px solid var(--ieg-border);
+	border-radius: 9px;
+	font-size: 13px;
+}
+
+.ieg-plagiarism-flash-success {
+	border-color: rgba(34, 197, 94, 0.35);
+	color: #4ade80;
+	background: rgba(34, 197, 94, 0.08);
+}
+
+.ieg-plagiarism-flash-warning {
+	border-color: rgba(245, 158, 11, 0.35);
+	color: #fbbf24;
+	background: rgba(245, 158, 11, 0.08);
+}
+
+.ieg-plagiarism-flash-error {
+	border-color: rgba(239, 68, 68, 0.35);
+	color: #f87171;
+	background: rgba(239, 68, 68, 0.08);
+}
+
 .ieg-plagiarism-stats > .ieg-card {
 	min-width: 0;
 }
@@ -44,16 +85,16 @@
 .ieg-plagiarism-filters {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	width: min(100%, 560px);
+	gap: 10px;
+	width: min(100%, 650px);
 }
 
 .ieg-plagiarism-filters .ieg-input {
-	min-width: 160px;
+	min-width: 190px;
 }
 
 .ieg-plagiarism-filters .ieg-select {
-	width: 140px;
+	width: 160px;
 }
 
 .ieg-plagiarism-filters .ieg-btn {
@@ -73,6 +114,37 @@
 
 .ieg-plagiarism-link:hover {
 	color: var(--ieg-cyan);
+}
+
+.ieg-plagiarism-actions {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.ieg-plagiarism-actions form,
+.ieg-plagiarism-detail-action {
+	margin: 0;
+}
+
+.ieg-plagiarism-scan-button {
+	min-height: 36px !important;
+	padding: 7px 11px !important;
+	font-size: 12px !important;
+}
+
+.ieg-plagiarism-scan-button:disabled {
+	cursor: not-allowed;
+	filter: grayscale(0.7);
+	opacity: 0.55;
+	transform: none !important;
+}
+
+.ieg-plagiarism-subtitle {
+	display: block;
+	margin-top: 3px;
+	color: var(--ieg-muted);
+	font-size: 11px;
 }
 
 .ieg-plagiarism-empty {
@@ -111,6 +183,16 @@
 	font-size: 11px;
 }
 
+.ieg-plagiarism-score .ieg-badge {
+	margin-top: 6px;
+}
+
+.ieg-plagiarism-method {
+	margin: 0 0 16px;
+	color: var(--ieg-muted);
+	font-size: 12px;
+}
+
 .ieg-plagiarism-matches {
 	display: grid;
 	gap: 10px;
@@ -138,12 +220,37 @@
 	white-space: nowrap;
 }
 
+.ieg-plagiarism-match a {
+	color: var(--ieg-text);
+}
+
+.ieg-plagiarism-match a:hover {
+	color: var(--ieg-cyan);
+}
+
+.ieg-plagiarism-passage-label {
+	margin: 12px 0 0;
+	color: var(--ieg-muted);
+	font-size: 11px;
+	font-weight: 600;
+}
+
 .ieg-plagiarism-match blockquote {
 	margin: 10px 0 0;
 	padding-left: 12px;
 	border-left: 2px solid var(--ieg-warning);
 	color: var(--ieg-muted);
 	font-size: 13px;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.ieg-plagiarism-detail-action {
+	margin-top: 18px;
+}
+
+.ieg-plagiarism-footnote {
+	margin: 4px 0 24px;
 }
 
 .ieg-sr-only {
@@ -172,6 +279,11 @@
 	.ieg-plagiarism-filters {
 		width: 100%;
 	}
+
+	.ieg-plagiarism-actions {
+		align-items: flex-start;
+		flex-direction: column;
+	}
 }
 
 @media (max-width: 560px) {
@@ -187,6 +299,10 @@
 	.ieg-plagiarism-filters .ieg-input,
 	.ieg-plagiarism-filters .ieg-select {
 		width: 100%;
+	}
+
+	.ieg-plagiarism-scope {
+		align-self: flex-start;
 	}
 
 	.ieg-plagiarism-score {

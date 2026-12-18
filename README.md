@@ -44,6 +44,10 @@ On the registration page, choose Student or Instructor before selecting **Sign u
 4. Set the Gemini key (needed for real AI grading): environment variable `ESSAYIQ_GEMINI_API_KEY` (optional `ESSAYIQ_GEMINI_MODEL`), then restart Apache.
 5. Open `http://localhost/EssayIQ/auth/login.php`.
 
+### Internal essay similarity checks
+
+The administrator Similarity Report compares each scanned essay with other submissions already stored in the EssayIQ database. It records reports and matched passages in `similarity_reports` and `similarity_matches`, created by `db.sql` or migration `001_admin_ai_foundation.sql`; no additional migration or external service is required. Matching detects normalized exact phrases of at least eight consecutive words only. It does not search the internet or external databases, and similarity scores are signals for human review, not proof of plagiarism.
+
 ### Demo accounts (from `004_seed_demo_accounts.sql`; sign in with the email)
 
 | Role | Email | Password |
