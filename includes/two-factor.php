@@ -2,6 +2,14 @@
 
 const ESSAYIQ_TWO_FACTOR_MAX_ATTEMPTS = 5;
 
+function essayiq_two_factor_is_available(): bool
+{
+    $configuredKey = getenv('ESSAYIQ_2FA_ENCRYPTION_KEY') ?: '';
+    return preg_match('/\A[a-f0-9]{64}\z/i', $configuredKey) === 1
+        && function_exists('openssl_encrypt')
+        && function_exists('openssl_decrypt');
+}
+
 function essayiq_two_factor_master_key(): string
 {
     $configuredKey = getenv('ESSAYIQ_2FA_ENCRYPTION_KEY') ?: '';

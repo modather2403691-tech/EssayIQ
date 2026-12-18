@@ -82,6 +82,19 @@ try {
             $stmt->bind_param('ii', $postId, $userId);
             $stmt->execute();
             $stmt->close();
+            if (!$alreadyLiked) {
+                $notify = $db->prepare(
+                    "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, type)
+                     SELECT p.user_id, ?, p.id, 'post_like'
+                     FROM forum_posts p WHERE p.id = ? AND p.user_id <> ?"
+                );
+                if (!$notify) {
+                    throw new RuntimeException('Could not create a post notification.');
+                }
+                $notify->bind_param('iii', $userId, $postId, $userId);
+                $notify->execute();
+                $notify->close();
+            }
             $db->close();
 
             // Redirect after POST so refreshing does not repeat the like action.
@@ -137,19 +150,6 @@ try {
 
     // Fetch all matching rows as an array, using column names as array keys.
     $posts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-            if (!$alreadyLiked) {
-                $notify = $db->prepare(
-                    "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, type)
-                     SELECT p.user_id, ?, p.id, 'post_like'
-                     FROM forum_posts p WHERE p.id = ? AND p.user_id <> ?"
-                );
-                if (!$notify) {
-                    throw new RuntimeException('Could not create a post notification.');
-                }
-                $notify->bind_param('iii', $userId, $postId, $userId);
-                $notify->execute();
-                $notify->close();
-            }
 
     $forumNotifications = forum_load_notifications($db, $currentUserId);
 

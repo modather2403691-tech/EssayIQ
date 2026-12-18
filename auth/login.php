@@ -3,6 +3,9 @@
 require_once __DIR__ . '/../includes/auth.php';
 essayiq_start_session();
 require_once __DIR__ . '/../includes/database.php';
+require_once __DIR__ . '/../includes/two-factor.php';
+require_once __DIR__ . '/../includes/google-oauth.php';
+$googleOAuthEnabled = essayiq_google_oauth_config() !== null;
 
 $error = "";
 
@@ -29,6 +32,12 @@ if (isset($_GET["error"]) && $_GET["error"] === "role") {
     $error = "Your account role is not supported.";
 } elseif (isset($_GET["error"]) && $_GET["error"] === "two-factor-expired") {
     $error = "Your two-factor sign-in session expired. Enter your password again.";
+} elseif (isset($_GET["error"]) && $_GET["error"] === "two-factor-unavailable") {
+    $error = "Two-factor sign-in is unavailable on this host. Sign in again with your password.";
+} elseif (isset($_GET["error"]) && $_GET["error"] === "google-unavailable") {
+    $error = "Google sign-in is not configured on this host yet.";
+} elseif (isset($_GET["error"]) && $_GET["error"] === "google-failed") {
+    $error = "Google sign-in could not be completed. Try again or use your email and password.";
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -65,7 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $error = "Your account role is not supported.";
                 } elseif ($role === 'admin' && $user['account_status'] !== 'active') {
                     $error = "This administrator account is not active.";
-                } elseif ($role === 'admin' && $user['two_factor_enabled_at'] !== null) {
+                } elseif ($role === 'admin' && $user['two_factor_enabled_at'] !== null && essayiq_two_factor_is_available()) {
                     session_regenerate_id(true);
                     $_SESSION = [
                         'admin_2fa_pending_user_id' => (int) $user['id'],
@@ -269,6 +278,15 @@ $conn->close();
                     <span>→</span> Login
                 </button>
             </form>
+
+            <?php if ($googleOAuthEnabled): ?>
+                <a class="google-auth-button" href="google-start.php">
+                    <span class="google-auth-mark" aria-hidden="true">G</span>
+                    Continue with Google
+                </a>
+            <?php else: ?>
+                <p class="google-auth-note">Google sign-in is not configured on this host.</p>
+            <?php endif; ?>
 
             <div class="login-divider"><span>OR</span></div>
 

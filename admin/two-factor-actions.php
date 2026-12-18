@@ -41,6 +41,10 @@ $action = (string) ($_POST['action'] ?? '');
 $adminId = (int) $_SESSION['user_id'];
 $transactionStarted = false;
 
+if (!essayiq_two_factor_is_available()) {
+    two_factor_action_response(503, ['ok' => false, 'message' => 'Two-factor authentication is unavailable on this host because a persistent encryption key is not configured.']);
+}
+
 try {
     if ($action === 'start') {
         if (essayiq_two_factor_is_rate_limited($conn, $adminId, 'setup')) {
