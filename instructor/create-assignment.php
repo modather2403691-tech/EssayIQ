@@ -11,7 +11,7 @@ if (
     exit;
 }
 
-require_once __DIR__ . '/../includes/db.php';
+require_once __DIR__ . '/../includes/database.php';
 
 $instructorId = (int)$_SESSION['user_id'];
 
