@@ -2,7 +2,7 @@
 <?php
 session_start();
 
-require_once __DIR__ . "/../includes/db.php";
+require_once __DIR__ . "/../includes/database.php";
 
 $message = "";
 $success = false;
