@@ -9,14 +9,9 @@ if (empty($_SESSION['user_id']) || $role !== 'instructor') {
     exit;
 }
 
-mysqli_report(MYSQLI_REPORT_OFF);
-$db = new mysqli('localhost', 'root', '', 'essayiq');
+require_once __DIR__ . '/../includes/database.php';
 
-if ($db->connect_error) {
-    die('Could not connect to the EssayIQ database.');
-}
-
-$db->set_charset('utf8mb4');
+$db = $conn;
 
 $instructorId = (int) $_SESSION['user_id'];
 
