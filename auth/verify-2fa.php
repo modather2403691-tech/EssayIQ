@@ -6,8 +6,15 @@ require_once __DIR__ . '/../includes/two-factor.php';
 essayiq_start_session();
 header('Cache-Control: no-store, private');
 
+$twoFactorAvailable = essayiq_two_factor_is_available();
 $pendingUserId = (int) ($_SESSION['admin_2fa_pending_user_id'] ?? 0);
 $pendingAt = (int) ($_SESSION['admin_2fa_pending_since'] ?? 0);
+if (!$twoFactorAvailable && $pendingUserId > 0) {
+    unset($_SESSION['admin_2fa_pending_user_id'], $_SESSION['admin_2fa_pending_since'], $_SESSION['admin_2fa_pending_csrf']);
+    $conn->close();
+    header('Location: login.php?error=two-factor-unavailable');
+    exit;
+}
 if ($pendingUserId <= 0 || $pendingAt <= 0 || time() - $pendingAt > 600) {
     unset($_SESSION['admin_2fa_pending_user_id'], $_SESSION['admin_2fa_pending_since'], $_SESSION['admin_2fa_pending_csrf']);
     $conn->close();

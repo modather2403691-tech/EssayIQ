@@ -1,13 +1,24 @@
 
 <?php
-session_start();
+require_once __DIR__ . '/../includes/auth.php';
+essayiq_start_session();
+require_once __DIR__ . '/../includes/google-oauth.php';
+$googleOAuthEnabled = essayiq_google_oauth_config() !== null;
 
 require_once __DIR__ . "/../includes/db.php";
 
 $error = "";
 $name = "";
 $email = "";
-$role = "student";
+$role = in_array($_GET['role'] ?? 'student', ['student', 'instructor'], true) ? (string) ($_GET['role'] ?? 'student') : 'student';
+
+if (($_GET['error'] ?? '') === 'google-failed') {
+    $error = 'Google sign-in could not be completed. Try again or create an account with your email.';
+} elseif (($_GET['error'] ?? '') === 'google-unavailable') {
+    $error = 'Google sign-in is not configured on this host yet.';
+} elseif (($_GET['error'] ?? '') === 'google-role') {
+    $error = 'Choose Student or Instructor to create your account.';
+}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $name = trim($_POST["name"] ?? "");
@@ -316,6 +327,20 @@ $conn->close();
                     <span>→</span> Create Account
                 </button>
             </form>
+
+            <?php if ($googleOAuthEnabled): ?>
+                <a class="google-auth-button" id="googleSignupButton" href="google-start.php?role=<?= htmlspecialchars($role, ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="google-auth-mark" aria-hidden="true">G</span>
+                    Sign up with Google
+                </a>
+                <script>
+                    document.getElementById('role').addEventListener('change', function () {
+                        document.getElementById('googleSignupButton').href = 'google-start.php?role=' + encodeURIComponent(this.value);
+                    });
+                </script>
+            <?php else: ?>
+                <p class="google-auth-note">Google sign-in is not configured on this host.</p>
+            <?php endif; ?>
 
             <div class="login-divider"><span>OR</span></div>
 

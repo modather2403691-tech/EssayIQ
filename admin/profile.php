@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/admin-auth.php';
+require_once __DIR__ . '/../includes/two-factor.php';
 header('Cache-Control: no-store, private');
+$twoFactorAvailable = essayiq_two_factor_is_available();
 
 if (empty($_SESSION['admin_csrf_token'])) {
     $_SESSION['admin_csrf_token'] = bin2hex(random_bytes(32));
@@ -338,21 +340,23 @@ $recentActivity->close();
             <div class="ieg-profile-security-row" id="twoFactorSettings"
                  data-action-url="two-factor-actions.php"
                  data-csrf-token="<?= htmlspecialchars($_SESSION['admin_csrf_token'], ENT_QUOTES, 'UTF-8') ?>"
-                 data-enabled="<?= $adminProfile['two_factor_enabled_at'] !== null ? 'true' : 'false' ?>">
+                 data-enabled="<?= $twoFactorAvailable && $adminProfile['two_factor_enabled_at'] !== null ? 'true' : 'false' ?>">
                 <div>
                     <strong>Two-Factor Authentication</strong>
                     <p class="ieg-muted-note">
-                        Protect administrator sign-in with an authenticator app and one-time recovery codes.
+                        <?= $twoFactorAvailable
+                            ? 'Protect administrator sign-in with an authenticator app and one-time recovery codes.'
+                            : 'Unavailable on this host. A persistent ESSAYIQ_2FA_ENCRYPTION_KEY and OpenSSL are required; administrator sign-in uses your password.' ?>
                     </p>
                 </div>
                 <div class="ieg-2fa-status-actions">
                     <span id="twoFactorStatus" class="ieg-badge <?= $adminProfile['two_factor_enabled_at'] !== null ? 'ieg-badge-success' : 'ieg-badge-warning' ?>">
-                        <?= $adminProfile['two_factor_enabled_at'] !== null ? 'Enabled' : 'Not Configured' ?>
+                        <?= !$twoFactorAvailable ? 'Unavailable' : ($adminProfile['two_factor_enabled_at'] !== null ? 'Enabled' : 'Not Configured') ?>
                     </span>
-                    <button type="button" class="ieg-btn ieg-btn-outline" id="startTwoFactorBtn" <?= $adminProfile['two_factor_enabled_at'] !== null ? 'hidden' : '' ?>>
+                    <button type="button" class="ieg-btn ieg-btn-outline" id="startTwoFactorBtn" <?= !$twoFactorAvailable || $adminProfile['two_factor_enabled_at'] !== null ? 'hidden' : '' ?>>
                         Set Up
                     </button>
-                    <button type="button" class="ieg-btn ieg-btn-outline" id="disableTwoFactorBtn" <?= $adminProfile['two_factor_enabled_at'] === null ? 'hidden' : '' ?>>
+                    <button type="button" class="ieg-btn ieg-btn-outline" id="disableTwoFactorBtn" <?= !$twoFactorAvailable || $adminProfile['two_factor_enabled_at'] === null ? 'hidden' : '' ?>>
                         Disable
                     </button>
                 </div>

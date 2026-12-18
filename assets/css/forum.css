@@ -690,10 +690,6 @@ body.create-post-page {
         width: 100%;
     }
 
-    .forum-nav-links {
-        display: none;
-    }
-
     .post-page-container {
         padding-top: 110px;
     }
@@ -734,5 +730,281 @@ body.create-post-page {
     .create-post-page .create-post-form .forum-cancel {
         width: 100%;
         text-align: center;
+    }
+}
+
+.forum-navbar {
+    gap: 20px;
+}
+
+.forum-menu {
+    position: relative;
+}
+
+.forum-menu > summary {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 7px;
+    color: #e8ecff;
+    cursor: pointer;
+    list-style: none;
+}
+
+.forum-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.forum-menu > summary:focus-visible,
+.forum-notifications > summary:focus-visible {
+    outline: 2px solid #6ee7b7;
+    outline-offset: 3px;
+}
+
+.forum-nav-links {
+    align-items: center;
+}
+
+.forum-nav-links > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 6px;
+}
+
+.forum-nav-links > a:hover,
+.forum-nav-links > a.active {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.forum-notifications {
+    position: relative;
+}
+
+.forum-notifications > summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: #cbd5e1;
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+}
+
+.forum-notifications > summary::-webkit-details-marker {
+    display: none;
+}
+
+.forum-notifications > summary:hover,
+.forum-notifications[open] > summary {
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+}
+
+.notification-count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 10px;
+    background: #10b981;
+    color: #052e25;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.notification-panel {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 120;
+    width: min(360px, calc(100vw - 28px));
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    border-radius: 9px;
+    background: #101827;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+}
+
+.notification-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 15px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    color: #f1f5f9;
+}
+
+.notification-panel-heading form {
+    margin: 0;
+}
+
+.notification-panel-heading button {
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: #6ee7b7;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+}
+
+.notification-list {
+    max-height: 340px;
+    overflow-y: auto;
+}
+
+.notification-form {
+    margin: 0;
+}
+
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    width: 100%;
+    padding: 13px 15px;
+    border: 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    background: transparent;
+    color: #cbd5e1;
+    cursor: pointer;
+    text-align: left;
+}
+
+.notification-item:hover,
+.notification-item.unread {
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.notification-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: transparent;
+}
+
+.notification-item.unread .notification-dot {
+    background: #34d399;
+}
+
+.notification-copy {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.notification-copy strong {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.notification-copy small {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+.notification-empty {
+    padding: 18px 15px;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.post-owner-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.post-owner-actions a,
+.post-owner-actions button {
+    padding: 5px 0;
+    border: 0;
+    background: none;
+    color: #9fe8d2;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.post-owner-actions button {
+    color: #fda4af;
+}
+
+.post-owner-actions form {
+    margin: 0;
+}
+
+.like-btn.liked,
+.discussion-like-btn.liked,
+.reply-like-btn.liked {
+    color: #fb7185;
+}
+
+@media (max-width: 700px) {
+    .forum-navbar {
+        padding: 12px 4%;
+    }
+
+    .forum-brand-logo {
+        width: 105px;
+    }
+
+    .forum-menu > summary {
+        display: flex;
+    }
+
+    .forum-nav-links {
+        position: absolute;
+        top: calc(100% + 12px);
+        right: 0;
+        display: none;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 5px;
+        width: min(320px, calc(100vw - 28px));
+        padding: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.26);
+        border-radius: 9px;
+        background: #101827;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+    }
+
+    .forum-menu[open] .forum-nav-links {
+        display: flex;
+    }
+
+    .forum-nav-links > a {
+        width: 100%;
+    }
+
+    .forum-notifications > summary {
+        width: 100%;
+    }
+
+    .notification-panel {
+        position: fixed;
+        top: 76px;
+        right: 14px;
+    }
+
+    .post-owner-actions {
+        margin-top: 10px;
     }
 }
