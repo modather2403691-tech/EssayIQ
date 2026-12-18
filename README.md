@@ -24,7 +24,18 @@ Administrators can then configure an authenticator app from **Admin Profile → 
 
 1. Install XAMPP (Apache, PHP, and MySQL/MariaDB), then clone or pull this repository into `C:\xampp\htdocs\EssayIQ`.
 2. Start Apache and MySQL from the XAMPP Control Panel.
-3. Open phpMyAdmin at `http://localhost/phpmyadmin`, import the repository's `db.sql`, and run the import.
-4. Open `http://localhost/EssayIQ/`.
+3. Open phpMyAdmin at `http://localhost/phpmyadmin` and import, **in this order**: `db.sql`, `migrations/001_admin_ai_foundation.sql`, `migrations/002_admin_grading_review.sql`, `migrations/003_admin_two_factor.sql`, `migrations/004_seed_demo_accounts.sql`.
+4. Set the Gemini key (needed for real AI grading): environment variable `ESSAYIQ_GEMINI_API_KEY` (optional `ESSAYIQ_GEMINI_MODEL`), then restart Apache.
+5. Open `http://localhost/EssayIQ/auth/login.php`.
 
-The SQL file creates the empty `essayiq` database and all tables used by the app. It does not include local accounts, submissions, or other database content. PHP database connections currently expect a local MySQL server at `localhost` with user `root` and a blank password, as in a default XAMPP setup; update the connection settings in the PHP files if your local MySQL credentials differ.
+### Demo accounts (from `004_seed_demo_accounts.sql`; sign in with the email)
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@essayiq.com | Admin@EssayIQ2026 |
+| Instructor | instructor@essayiq.com | Instructor@EssayIQ2026 |
+| Student | student@essayiq.com | Student@EssayIQ2026 |
+
+Change or delete these before sharing the site with anyone.
+
+The SQL file creates the empty `essayiq` database and all tables used by the app. Accounts and starter content come only from migration 004. PHP database connections currently expect a local MySQL server at `localhost` with user `root` and a blank password, as in a default XAMPP setup; update the connection settings in the PHP files if your local MySQL credentials differ.

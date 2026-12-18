@@ -4,11 +4,12 @@ $pageDesc   = 'See every essay assignment, its deadline and its status.';
 $activePage = 'assignments';
 require __DIR__ . '/../includes/_header.php';
 
+$assignments = student_assignments($conn, $studentId);
 $counts = ['all' => count($assignments), 'open' => 0, 'submitted' => 0, 'graded' => 0];
 foreach ($assignments as $a) {
     $counts[$a['status']]++;
 }
-$tabs = ['all' => 'All', 'open' => 'Open', 'submitted' => 'Awaiting grade', 'graded' => 'Graded'];
+$tabs = ['all' => 'All', 'open' => 'Open', 'submitted' => 'Awaiting evaluation', 'graded' => 'Evaluated'];
 ?>
 
 <div class="page-head reveal">
@@ -40,25 +41,32 @@ $tabs = ['all' => 'All', 'open' => 'Open', 'submitted' => 'Awaiting grade', 'gra
       <h3><?php echo e($a['title']); ?></h3>
       <p><?php echo e($a['prompt']); ?></p>
       <div class="meta">
-        <span><b><?php echo e(date('M j, Y', $a['due'])); ?></b> &middot; <?php echo e(due_label($a['due'])); ?></span>
-        <span><b><?php echo (int) $a['min']; ?>&ndash;<?php echo (int) $a['max']; ?></b> words</span>
+        <span><?php if ($a['due']): ?><b><?php echo e(date('M j, Y', $a['due'])); ?></b> &middot; <?php endif; ?><?php echo e(due_label($a['due'])); ?></span>
+        <span>Max score <b><?php echo e(student_num($a['max'])); ?></b></span>
       </div>
       <div class="assign-foot">
-        <?php if ($a['status'] === 'open'): ?>
+        <?php $closed = $a['due'] !== null && $a['due'] <= time(); ?>
+        <?php if ($a['status'] === 'open' && $closed): ?>
+          <span class="meta">Deadline passed, not submitted</span>
+          <span class="btn btn-ghost btn-sm is-disabled" aria-disabled="true">Closed</span>
+        <?php elseif ($a['status'] === 'open'): ?>
           <span class="meta">Not submitted yet</span>
           <a class="btn btn-primary btn-sm" href="submit-essay.php?assignment=<?php echo (int) $a['id']; ?>">Start essay</a>
         <?php elseif ($a['status'] === 'submitted'): ?>
-          <span class="meta">Submitted, grading in progress</span>
-          <a class="btn btn-ghost btn-sm is-disabled" aria-disabled="true" href="#">Feedback pending</a>
+          <span class="meta">Submitted, awaiting evaluation</span>
+          <a class="btn btn-ghost btn-sm" href="results.php?id=<?php echo (int) $a['submission_id']; ?>">View submission</a>
         <?php else: ?>
-          <span class="score"><?php echo (int) $a['score']; ?><small> / 100</small></span>
-          <a class="btn btn-ghost btn-sm" href="results.php?assignment=<?php echo (int) $a['id']; ?>">View feedback</a>
+          <span class="score"><?php echo e(student_num($a['score'])); ?><small> / <?php echo e(student_num($a['max'])); ?></small></span>
+          <a class="btn btn-ghost btn-sm" href="results.php?id=<?php echo (int) $a['submission_id']; ?>">View feedback</a>
         <?php endif; ?>
       </div>
     </article>
   <?php endforeach; ?>
 </div>
 
+<?php if (!$assignments): ?>
+  <div class="empty"><h3>No assignments yet</h3><p>Your instructor has not published any assignments. Check back soon.</p></div>
+<?php endif; ?>
 <div class="empty" id="assignEmpty" hidden>
   <h3>No assignments match</h3>
   <p>Try a different filter or clear the search box.</p>

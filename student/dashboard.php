@@ -1,68 +1,78 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard | EssayIQ</title>
-  <meta name="description" content="Your latest grade, upcoming deadlines and writing progress at a glance.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/index.css">
-  <link rel="stylesheet" href="../assets/css/student.css">
-</head>
-<body class="student-page">
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
-  <div class="page-glow" aria-hidden="true"><span class="g1"></span><span class="g2"></span></div>
-  <header class="navbar" id="navbar">
-    <a href="dashboard.php" class="logo" aria-label="EssayIQ dashboard"><span>Essay<b>IQ</b></span></a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
-    <nav class="nav-links" id="navLinks" aria-label="Student navigation">
-      <a class="active" href="dashboard.php" aria-current="page">Dashboard</a><a href="assignments.php">Assignments</a><a href="submit-essay.php">Submit Essay</a><a href="progress.php">Progress</a><a href="certifications.php">Certificates</a><a href="forum.php">Forum</a>
-      <div class="nav-buttons"><span class="user-chip"><span class="avatar" aria-hidden="true">A</span>Ahmed</span><a href="../index.php" class="btn btn-ghost btn-sm">Log out</a></div>
-    </nav>
-  </header>
-  <main id="main" class="student-main"><div class="container">
-    <div class="page-head reveal"><div><h1>Welcome back, Ahmed</h1><p>Here is where your writing stands today and what to work on next.</p></div><div class="actions"><a href="submit-essay.php" class="btn btn-primary">Submit an essay</a><a href="assignments.php" class="btn btn-ghost">View assignments</a></div></div>
-    <section class="stat-grid" aria-label="Summary">
-      <article class="glass stat reveal"><small>Essays graded</small><strong>3</strong><span>of 6 assignments</span></article>
-      <article class="glass stat reveal"><small>Average score</small><strong>81</strong><span class="up">+7 since your previous essay</span></article>
-      <article class="glass stat reveal"><small>Open assignments</small><strong>2</strong><span>Due in 3 days for the next one</span></article>
-      <article class="glass stat reveal"><small>Certificate progress</small><strong>3 / 5</strong><span>Academic Writing Proficiency</span></article>
-    </section>
-    <div class="grid-2">
-      <section class="glass panel reveal" aria-labelledby="latestTitle">
-        <div class="panel-head"><div><h2 id="latestTitle">Latest result</h2><p class="sub">Literature review: climate policy, graded Oct 16</p></div><a class="link-more" href="progress.php">See full progress</a></div>
-        <div class="result">
-          <div class="score-ring" style="--score: 88" role="img" aria-label="Score 88 out of 100"><div><strong data-count="88">88</strong><small>/ 100</small></div></div>
-          <div class="result-bars">
-            <div class="crit" style="--v: 94"><div class="crit-row"><span>Grammar</span><b>94%</b></div><div class="bar"><i></i></div></div>
-            <div class="crit" style="--v: 86"><div class="crit-row"><span>Structure</span><b>86%</b></div><div class="bar"><i></i></div></div>
-            <div class="crit" style="--v: 90"><div class="crit-row"><span>Vocabulary</span><b>90%</b></div><div class="bar"><i></i></div></div>
-            <div class="crit" style="--v: 82"><div class="crit-row"><span>Argument</span><b>82%</b></div><div class="bar"><i></i></div></div>
-          </div>
+<?php
+$pageTitle  = 'Dashboard';
+$pageDesc   = 'Your latest evaluation, upcoming deadlines and writing progress at a glance.';
+$activePage = 'dashboard';
+require __DIR__ . '/../includes/_header.php';
+
+$assignments = student_assignments($conn, $studentId);
+$subs = student_submissions($conn, $studentId);
+$stats = student_stats($subs, $assignments);
+$averages = student_criteria_averages($conn, $studentId);
+$latest = null;
+foreach ($subs as $s) { if ($s['score'] !== null) { $latest = $s; break; } }
+$latestCriteria = $latest && $latest['run_id'] ? student_criteria($conn, (int) $latest['run_id']) : [];
+$upcoming = array_values(array_filter($assignments, fn($a) => $a['status'] === 'open' && ($a['due'] === null || $a['due'] > time())));
+$weakest = array_slice(array_reverse($averages, true), 0, 3, true);
+$firstName = explode(' ', trim($student['name']))[0];
+?>
+<div class="page-head reveal"><div><h1>Welcome back, <?php echo e($firstName); ?></h1><p>Here is where your writing stands today and what to work on next.</p></div><div class="actions"><a href="submit-essay.php" class="btn btn-primary">Submit an essay</a><a href="assignments.php" class="btn btn-ghost">View assignments</a></div></div>
+
+<a class="forum-entry-3d reveal" href="../forum/index.php">
+  <span class="forum-entry-icon" aria-hidden="true">&#128172;</span>
+  <span><strong>EssayIQ Community Forum</strong><small>Ask a question, share an idea, or help another writer.</small></span>
+  <span class="forum-entry-arrow" aria-hidden="true">&#8594;</span>
+</a>
+
+<section class="stat-grid" aria-label="Summary">
+  <article class="glass stat reveal"><small>Essays submitted</small><strong><?php echo (int) $stats['submitted']; ?></strong><span><?php echo (int) $stats['evaluated']; ?> evaluated &middot; <?php echo (int) $stats['assignments']; ?> assignments</span></article>
+  <article class="glass stat reveal"><small>Average score</small><strong><?php echo $stats['average'] === null ? '-' : e(student_num($stats['average'])) . '%'; ?></strong><span><?php
+    if ($stats['previous_delta'] === null) echo 'Average of your evaluated essays';
+    else echo '<span class="' . ($stats['previous_delta'] >= 0 ? 'up' : '') . '">' . ($stats['previous_delta'] >= 0 ? '+' : '') . e(student_num($stats['previous_delta'])) . '</span> vs your previous essay'; ?></span></article>
+  <article class="glass stat reveal"><small>Open assignments</small><strong><?php echo (int) $stats['open']; ?></strong><span><?php echo $upcoming ? e(due_label($upcoming[0]['due'])) . ' for the next one' : 'Nothing due right now'; ?></span></article>
+  <article class="glass stat reveal"><small>Best score</small><strong><?php echo $stats['best'] === null ? '-' : e(student_num($stats['best'])) . '%'; ?></strong><span><a href="certifications.php">See achievements</a></span></article>
+</section>
+
+<div class="grid-2">
+  <section class="glass panel reveal" aria-labelledby="latestTitle">
+    <div class="panel-head"><div><h2 id="latestTitle">Latest result</h2><p class="sub"><?php echo $latest ? e($latest['assignment_title']) . ', submitted ' . e(date('M j', strtotime($latest['submitted_at']))) : 'No evaluated essays yet'; ?></p></div><a class="link-more" href="progress.php">See full progress</a></div>
+    <?php if ($latest): ?>
+      <div class="result">
+        <div class="score-ring" style="--score: <?php echo (int) round($latest['percent']); ?>" role="img" aria-label="Score <?php echo e(student_num($latest['score'])); ?> out of <?php echo e(student_num($latest['max'])); ?>"><div><strong><?php echo e(student_num($latest['score'])); ?></strong><small>/ <?php echo e(student_num($latest['max'])); ?></small></div></div>
+        <div class="result-bars">
+          <?php foreach ($latestCriteria as $c): ?>
+            <div class="crit" style="--v: <?php echo (int) $c['percent']; ?>"><div class="crit-row"><span><?php echo e($c['criterion_name']); ?></span><b><?php echo (int) $c['percent']; ?>%</b></div><div class="bar"><i></i></div></div>
+          <?php endforeach; ?>
         </div>
-        <p class="tip"><b>Feedback:</b> Your thesis is clear. Add one more supporting example in the third paragraph to strengthen your argument.</p>
-      </section>
-      <section class="glass panel reveal" aria-labelledby="dueTitle">
-        <div class="panel-head"><div><h2 id="dueTitle">Upcoming deadlines</h2><p class="sub">Open assignments, soonest first</p></div><a class="link-more" href="assignments.php">All assignments</a></div>
-        <div class="rows">
-          <a class="row" href="submit-essay.php?assignment=1"><span class="date-chip"><b>30</b><span>Oct</span></span><span class="row-main"><strong>Argumentative essay: remote learning</strong><small>Academic Writing 101 &middot; Due in 3 days</small></span><span class="btn btn-ghost btn-sm">Write</span></a>
-          <a class="row" href="submit-essay.php?assignment=2"><span class="date-chip"><b>05</b><span>Nov</span></span><span class="row-main"><strong>Compare and contrast: two news reports</strong><small>Media Literacy &middot; Due in 9 days</small></span><span class="btn btn-ghost btn-sm">Write</span></a>
-        </div>
-      </section>
-    </div>
-    <section class="glass panel reveal panel-spaced" aria-labelledby="focusTitle">
-      <div class="panel-head"><div><h2 id="focusTitle">What to improve next</h2><p class="sub">Based on feedback from your last three essays</p></div></div>
-      <div class="feature-grid focus-grid">
-        <div class="focus-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14"/><path d="M5 7l-3 7a4 4 0 0 0 6 0L5 7zM19 7l-3 7a4 4 0 0 0 6 0l-3-7z"/></svg></span><div><b>Argument strength</b><small>Back each claim with one specific example. This was the lowest criterion in your last three essays.</small></div></div>
-        <div class="focus-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b>Paragraph transitions</b><small>Start new paragraphs with a link to the previous idea so the essay reads as one line of thought.</small></div></div>
-        <div class="focus-item"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h13l-2 4 2 4H5"/></svg></span><div><b>Conclusion</b><small>Finish with what the reader should take away, not a repeat of the introduction.</small></div></div>
       </div>
-    </section>
-  </div></main>
-  <footer class="footer student-footer"><div class="container footer-inner"><a href="dashboard.php" class="logo"><span>Essay<b>IQ</b></span></a><nav class="footer-links" aria-label="Footer"><a href="dashboard.php">Dashboard</a><a href="assignments.php">Assignments</a><a href="submit-essay.php">Submit Essay</a><a href="progress.php">Progress</a><a href="certifications.php">Certificates</a><a href="forum.php">Forum</a></nav><small>&copy; 2026 EssayIQ. All rights reserved.</small></div></footer>
-  <script src="../assets/js/student.js"></script>
-</body>
-</html>
+      <p class="tip"><b>Feedback:</b> <?php echo e($latest['overall_explanation']); ?></p>
+      <p><a class="btn btn-ghost btn-sm" href="results.php?id=<?php echo (int) $latest['id']; ?>">See why you got this score</a></p>
+    <?php else: ?>
+      <div class="empty"><h3>No results yet</h3><p>Submit your first essay to see your scores and feedback here.</p></div>
+    <?php endif; ?>
+  </section>
+
+  <section class="glass panel reveal" aria-labelledby="dueTitle">
+    <div class="panel-head"><div><h2 id="dueTitle">Upcoming deadlines</h2><p class="sub">Open assignments, soonest first</p></div><a class="link-more" href="assignments.php">All assignments</a></div>
+    <div class="rows">
+      <?php foreach (array_slice($upcoming, 0, 4) as $a): ?>
+        <a class="row" href="submit-essay.php?assignment=<?php echo (int) $a['id']; ?>"><span class="date-chip"><b><?php echo $a['due'] ? e(date('d', $a['due'])) : '-'; ?></b><span><?php echo $a['due'] ? e(date('M', $a['due'])) : ''; ?></span></span><span class="row-main"><strong><?php echo e($a['title']); ?></strong><small><?php echo e($a['course']); ?> &middot; <?php echo e(due_label($a['due'])); ?></small></span><span class="btn btn-ghost btn-sm">Write</span></a>
+      <?php endforeach; ?>
+      <?php if (!$upcoming): ?><p class="muted-note">No open assignments. Nice work.</p><?php endif; ?>
+    </div>
+  </section>
+</div>
+
+<section class="glass panel reveal panel-spaced" aria-labelledby="focusTitle">
+  <div class="panel-head"><div><h2 id="focusTitle">What to improve next</h2><p class="sub">Your lowest-scoring criteria across <?php echo (int) $stats['evaluated']; ?> evaluated <?php echo $stats['evaluated'] === 1 ? 'essay' : 'essays'; ?></p></div></div>
+  <?php if ($weakest): ?>
+    <div class="feature-grid focus-grid">
+      <?php foreach ($weakest as $name => $pct): ?>
+        <div class="focus-item"><div><b><?php echo e($name); ?> &middot; <?php echo (int) $pct; ?>%</b><small>Open your latest result to read the examples and suggestions for this criterion.</small></div></div>
+      <?php endforeach; ?>
+    </div>
+  <?php else: ?>
+    <p class="muted-note">Focus areas appear after your first essay is evaluated.</p>
+  <?php endif; ?>
+</section>
+
+<?php require __DIR__ . '/../includes/_footer.php'; ?>

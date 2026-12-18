@@ -77,6 +77,26 @@ function forum_db(): mysqli
                 FOREIGN KEY (reply_id) REFERENCES forum_replies(id) ON DELETE CASCADE,
             CONSTRAINT fk_forum_reply_likes_user
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS forum_notifications (
+            id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            recipient_user_id INT NOT NULL,
+            actor_user_id INT NOT NULL,
+            post_id INT NOT NULL,
+            reply_id INT DEFAULT NULL,
+            type ENUM('reply','post_like','reply_like') NOT NULL,
+            is_read TINYINT(1) NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_forum_notifications_recipient (recipient_user_id, is_read, created_at),
+            CONSTRAINT fk_forum_notifications_recipient
+                FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_forum_notifications_actor
+                FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+            CONSTRAINT fk_forum_notifications_post
+                FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+            CONSTRAINT fk_forum_notifications_reply
+                FOREIGN KEY (reply_id) REFERENCES forum_replies(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     ];
 
@@ -223,4 +243,38 @@ function forum_time_ago(string $date): string
 
     // Show the date for posts older than one week.
     return date('M j, Y', $time);
+}
+
+
+function forum_load_notifications(mysqli $db, int $userId): array
+{
+    if ($userId < 1) {
+        return ['items' => [], 'unread' => 0];
+    }
+
+    $countStmt = $db->prepare('SELECT COUNT(*) AS total FROM forum_notifications WHERE recipient_user_id = ? AND is_read = 0');
+    if (!$countStmt) {
+        throw new RuntimeException('Could not load forum notifications.');
+    }
+    $countStmt->bind_param('i', $userId);
+    $countStmt->execute();
+    $unread = (int) $countStmt->get_result()->fetch_assoc()['total'];
+    $countStmt->close();
+
+    $stmt = $db->prepare(
+        'SELECT n.id, n.type, n.post_id, n.reply_id, n.is_read, n.created_at, u.name AS actor_name
+         FROM forum_notifications n
+         INNER JOIN users u ON u.id = n.actor_user_id
+         WHERE n.recipient_user_id = ?
+         ORDER BY n.created_at DESC, n.id DESC LIMIT 8'
+    );
+    if (!$stmt) {
+        throw new RuntimeException('Could not load forum notifications.');
+    }
+    $stmt->bind_param('i', $userId);
+    $stmt->execute();
+    $items = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    return ['items' => $items, 'unread' => $unread];
 }

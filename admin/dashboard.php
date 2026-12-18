@@ -46,6 +46,7 @@ $riskQueue = array_slice($riskQueue, 0, 5);
             rel="stylesheet"
             href="/EssayIQ/assets/css/admin.css?v=4"
         >
+          <link rel="stylesheet" href="/EssayIQ/assets/css/forum-entry.css">
     </head>
 
 <body class="ieg-app">
@@ -290,6 +291,11 @@ $riskQueue = array_slice($riskQueue, 0, 5);
         <a class="ieg-btn ieg-btn-outline" href="submissions.php">View Submissions</a>
         <a class="ieg-btn ieg-btn-outline" href="analytics.php">View Analytics</a>
         <a class="ieg-btn ieg-btn-outline" href="risk-monitor.php">Risk Monitor</a>
+        <a class="forum-entry-3d" href="/EssayIQ/forum/index.php">
+          <span class="forum-entry-icon" aria-hidden="true">&#128172;</span>
+          <span><strong>EssayIQ Community Forum</strong><small>Join the academic conversation.</small></span>
+          <span class="forum-entry-arrow" aria-hidden="true">&#8594;</span>
+        </a>
       </div>
     </section>
   </main>
