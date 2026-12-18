@@ -16,7 +16,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $csrfToken = $_POST["csrf_token"] ?? "";
     $email = $_SESSION["reset_email"] ?? "";
 
-    if (!hash_equals($_SESSION["otp_csrf_token"], $csrfToken)) {
+    if (
+        !isset($_SESSION["otp_csrf_token"]) ||
+        !hash_equals($_SESSION["otp_csrf_token"], $csrfToken)
+    ) {
         $message = "Invalid request. Please try again.";
 
     } elseif ($email === "") {
@@ -27,6 +30,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     } else {
 
+        // Find the user
         $stmt = $conn->prepare(
             "SELECT id FROM users WHERE email = ?"
         );
@@ -44,8 +48,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $userId = (int)$user["id"];
 
+            // Get the latest unused OTP
             $stmt = $conn->prepare(
-                "SELECT id, token_hash, expires_at, attempts
+                "SELECT id, token_hash, expires_at, attempts,
+                        (expires_at > NOW()) AS not_expired
                  FROM password_resets
                  WHERE user_id = ? AND used_at IS NULL
                  ORDER BY id DESC
@@ -65,7 +71,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $resetId = (int)$reset["id"];
 
-                if (strtotime($reset["expires_at"]) <= time()) {
+                // Check expiration using MySQL time
+                if ((int)$reset["not_expired"] !== 1) {
 
                     $stmt = $conn->prepare(
                         "UPDATE password_resets
@@ -84,10 +91,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $message = "Too many attempts. Request a new OTP.";
 
                 } elseif (!hash_equals(
-                    $reset["token_hash"],
-                    hash("sha256", $otp)
+                    (string)$reset["token_hash"],
+                    $otp
                 )) {
 
+                    // Increase failed attempts
                     $stmt = $conn->prepare(
                         "UPDATE password_resets
                          SET attempts = attempts + 1
@@ -104,13 +112,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 } else {
 
-                    // Consume the OTP so it cannot be reused.
+                    // Consume OTP only if it is still valid
                     $stmt = $conn->prepare(
                         "UPDATE password_resets
                          SET used_at = NOW()
                          WHERE id = ?
                          AND used_at IS NULL
-                         AND attempts < 5"
+                         AND attempts < 5
+                         AND expires_at > NOW()"
                     );
 
                     $stmt->bind_param("i", $resetId);
@@ -272,4 +281,5 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </div>
 
 </body>
+
 </html>

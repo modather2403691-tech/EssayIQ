@@ -11,13 +11,9 @@ if (
     exit;
 }
 
-$conn = new mysqli("localhost", "root", "", "essayiq");
+require_once __DIR__ . '/../includes/database.php';
 
-if ($conn->connect_error) {
-    die("Database connection failed.");
-}
-
-$conn->set_charset("utf8mb4");
+$db = $conn;
 
 $instructorId = (int) $_SESSION['user_id'];
 $submissions = [];

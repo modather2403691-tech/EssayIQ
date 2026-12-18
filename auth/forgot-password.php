@@ -25,20 +25,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt->bind_param("i", $userId);
             $stmt->execute();
 
-            $otp = (string) random_int(100000, 999999);
-            $otpHash = hash("sha256", $otp);
+           $otp = (string) random_int(100000, 999999);
 
-            $stmt = $conn->prepare(
-                "INSERT INTO password_resets
-                (user_id, token_hash, expires_at, attempts)
-                VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), 0)"
-            );
-            $stmt->bind_param("is", $userId, $otpHash);
-            $stmt->execute();
+$stmt = $conn->prepare(
+    "INSERT INTO password_resets
+    (user_id, token_hash, expires_at, attempts)
+    VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 5 MINUTE), 0)"
+);
 
-            // Local development only: OTP appears in Apache error.log.
-            error_log("[EssayIQ OTP TEST] User ID: " .
-                $userId . " | OTP: " . $otp);
+$stmt->bind_param("is", $userId, $otp);
+$stmt->execute();
+$stmt->close();
         }
 
         if ($user) {
