@@ -14,8 +14,8 @@ $navItems = [
     'assignments'  => ['assignments.php',  'Assignments'],
     'submit-essay' => ['submit-essay.php', 'Submit Essay'],
     'progress'     => ['progress.php',     'Progress'],
-    'certifications' => ['certifications.php', 'Certificates'],
-    'forum'        => ['forum.php',        'Forum'],
+    'certifications' => ['certifications.php', 'Achievements'],
+    'profile'      => ['profile.php',       'Profile'],
 ];
 ?>
 <!DOCTYPE html>
@@ -31,6 +31,8 @@ $navItems = [
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/index.css">
   <link rel="stylesheet" href="../assets/css/student.css">
+  <?php if ($activePage === 'dashboard'): ?><link rel="stylesheet" href="../assets/css/forum-entry.css"><?php endif; ?>
+  <?php if ($activePage === 'profile'): ?><link rel="stylesheet" href="../assets/css/profile.css"><?php endif; ?>
 </head>
 <body class="student-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -63,7 +65,7 @@ $navItems = [
       <?php endforeach; ?>
       <div class="nav-buttons">
         <span class="user-chip"><span class="avatar" aria-hidden="true"><?php echo e($initials); ?></span><?php echo e($student['name']); ?></span>
-        <a href="../index.php" class="btn btn-ghost btn-sm">Log out</a>
+        <a href="../auth/logout.php" class="btn btn-ghost btn-sm">Log out</a>
       </div>
     </nav>
   </header>

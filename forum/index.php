@@ -103,6 +103,7 @@ try {
     $stmt = $db->prepare(
         "SELECT
             p.id,
+            p.user_id AS author_id,
             p.category,
             p.title,
             p.body,
@@ -136,6 +137,21 @@ try {
 
     // Fetch all matching rows as an array, using column names as array keys.
     $posts = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+            if (!$alreadyLiked) {
+                $notify = $db->prepare(
+                    "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, type)
+                     SELECT p.user_id, ?, p.id, 'post_like'
+                     FROM forum_posts p WHERE p.id = ? AND p.user_id <> ?"
+                );
+                if (!$notify) {
+                    throw new RuntimeException('Could not create a post notification.');
+                }
+                $notify->bind_param('iii', $userId, $postId, $userId);
+                $notify->execute();
+                $notify->close();
+            }
+
+    $forumNotifications = forum_load_notifications($db, $currentUserId);
 
     // Close the query and database connection after loading the data.
     $stmt->close();
@@ -169,24 +185,7 @@ try {
 <body>
 
 <!-- Main navigation links for the forum pages. -->
-<nav class="forum-navbar">
-    <div class="forum-brand">
-        <img src="../assets/images/EssayIQ AI Grading Logo.png"
-             alt="EssayIQ Logo" class="forum-brand-logo">
-    </div>
-
-    <div class="forum-nav-links">
-        <a href="../index.php">Home</a>
-        <a href="index.php" class="active">Forum</a>
-
-        <!-- Show Logout for signed-in users and Login for visitors. -->
-        <?php if (forum_user_id()): ?>
-            <a href="../auth/logout.php">Logout</a>
-        <?php else: ?>
-            <a href="../auth/login.php">Login</a>
-        <?php endif; ?>
-    </div>
-</nav>
+<?php require __DIR__ . '/_navbar.php'; ?>
 
 <main class="forum-container">
 
@@ -302,6 +301,16 @@ try {
                             </span>
                         <?php endif; ?>
                     </div>
+                    <?php if (forum_user_id() === (int) $post['author_id']): ?>
+                        <div class="post-owner-actions">
+                            <a href="edit-post.php?id=<?= (int) $post['id'] ?>">Edit post</a>
+                            <form method="post" action="delete-post.php" onsubmit="return confirm('Delete this post and its replies?');">
+                                <input type="hidden" name="csrf_token" value="<?= forum_h(forum_csrf_token()) ?>">
+                                <input type="hidden" name="post_id" value="<?= (int) $post['id'] ?>">
+                                <button type="submit">Delete</button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
                 </article>
             <?php endforeach; ?>
         <?php endif; ?>

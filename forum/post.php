@@ -44,6 +44,15 @@ try {
             if (mb_strlen($body) < 2 || mb_strlen($body) > 5000) {
                 $error = 'Your reply must be between 2 and 5,000 characters.';
             } else {
+                $ownerStmt = $db->prepare('SELECT user_id FROM forum_posts WHERE id = ? LIMIT 1');
+                $ownerStmt->bind_param('i', $postId);
+                $ownerStmt->execute();
+                $postOwner = $ownerStmt->get_result()->fetch_assoc();
+                $ownerStmt->close();
+                if (!$postOwner) {
+                    throw new RuntimeException('This discussion was not found.');
+                }
+
                 // Insert the reply only if its discussion still exists.
                 $stmt = $db->prepare(
                     'INSERT INTO forum_replies (post_id, user_id, body)
@@ -64,8 +73,18 @@ try {
                 if ($stmt->affected_rows < 1) {
                     throw new RuntimeException('This discussion was not found.');
                 }
+                $replyId = (int) $stmt->insert_id;
 
                 $stmt->close();
+                if ((int) $postOwner['user_id'] !== $userId) {
+                    $notify = $db->prepare(
+                        "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, reply_id, type)
+                         VALUES (?, ?, ?, ?, 'reply')"
+                    );
+                    $notify->bind_param('iiii', $postOwner['user_id'], $userId, $postId, $replyId);
+                    $notify->execute();
+                    $notify->close();
+                }
                 $db->close();
 
                 // Return to the replies section after saving the reply.
@@ -105,6 +124,16 @@ try {
             $stmt->bind_param('ii', $postId, $userId);
             $stmt->execute();
             $stmt->close();
+            if (!$liked) {
+                $notify = $db->prepare(
+                    "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, type)
+                     SELECT p.user_id, ?, p.id, 'post_like'
+                     FROM forum_posts p WHERE p.id = ? AND p.user_id <> ?"
+                );
+                $notify->bind_param('iii', $userId, $postId, $userId);
+                $notify->execute();
+                $notify->close();
+            }
             $db->close();
 
             // Redirect after POST so refreshing will not repeat the action.
@@ -159,6 +188,16 @@ try {
 
             $stmt->execute();
             $stmt->close();
+            if (!$liked) {
+                $notify = $db->prepare(
+                    "INSERT INTO forum_notifications (recipient_user_id, actor_user_id, post_id, reply_id, type)
+                     SELECT r.user_id, ?, r.post_id, r.id, 'reply_like'
+                     FROM forum_replies r WHERE r.id = ? AND r.post_id = ? AND r.user_id <> ?"
+                );
+                $notify->bind_param('iiii', $userId, $replyId, $postId, $userId);
+                $notify->execute();
+                $notify->close();
+            }
             $db->close();
 
             // Return to the replies section after liking or unliking a reply.
@@ -180,7 +219,7 @@ try {
     // EXISTS checks whether this user has liked the post.
     $stmt = $db->prepare(
         "SELECT
-            p.id, p.category, p.title, p.body, p.created_at,
+            p.id, p.user_id AS author_id, p.category, p.title, p.body, p.created_at,
             u.name AS author_name, u.role AS author_role,
             (SELECT COUNT(*) FROM forum_replies r
              WHERE r.post_id = p.id) AS reply_count,
@@ -232,6 +271,8 @@ try {
         $stmt->close();
     }
 
+    $forumNotifications = forum_load_notifications($db, $userId);
+
     // Close the connection after all required data has been loaded.
     $db->close();
 
@@ -264,24 +305,7 @@ try {
 <body>
 
 <!-- Main site navigation. -->
-<nav class="forum-navbar">
-    <div class="forum-brand">
-        <img src="../assets/images/EssayIQ AI Grading Logo.png"
-             alt="EssayIQ Logo" class="forum-brand-logo">
-    </div>
-
-    <div class="forum-nav-links">
-        <a href="../index.php">Home</a>
-        <a href="index.php" class="active">Forum</a>
-
-        <!-- Show the correct account link based on whether a user is signed in. -->
-        <?php if (forum_user_id()): ?>
-            <a href="../auth/logout.php">Logout</a>
-        <?php else: ?>
-            <a href="../auth/login.php">Login</a>
-        <?php endif; ?>
-    </div>
-</nav>
+<?php require __DIR__ . '/_navbar.php'; ?>
 
 <main class="post-page-container">
     <!-- Return to the complete list of forum discussions. -->
@@ -353,6 +377,16 @@ try {
                 <!-- This count comes from the discussion database query. -->
                 <span>💬 <?= (int) $post['reply_count'] ?> replies</span>
             </div>
+            <?php if (forum_user_id() === (int) $post['author_id']): ?>
+                <div class="post-owner-actions">
+                    <a href="edit-post.php?id=<?= (int) $postId ?>">Edit post</a>
+                    <form method="post" action="delete-post.php" onsubmit="return confirm('Delete this post and its replies?');">
+                        <input type="hidden" name="csrf_token" value="<?= forum_h(forum_csrf_token()) ?>">
+                        <input type="hidden" name="post_id" value="<?= (int) $postId ?>">
+                        <button type="submit">Delete</button>
+                    </form>
+                </div>
+            <?php endif; ?>
         </article>
 
 

@@ -2,8 +2,6 @@
 // Get the current page's filename to highlight its link in the navbar.
 $current_page = basename($_SERVER['PHP_SELF']);
 
-// Check if the current page is inside the forum folder.
-$is_forum_page = strpos($_SERVER['PHP_SELF'], '/forum/') !== false;
 ?>
 
 <nav class="navbar">
@@ -43,14 +41,14 @@ $is_forum_page = strpos($_SERVER['PHP_SELF'], '/forum/') !== false;
             Analytics
         </a>
 
-        <a href="../forum/index.php"
-           class="<?php echo $is_forum_page ? 'active' : ''; ?>">
-            Forum
-        </a>
-
         <a href="grading-criteria.php"
            class="<?php echo $current_page === 'grading-criteria.php' ? 'active' : ''; ?>">
             Grading Criteria
+        </a>
+
+        <a href="profile.php"
+           class="<?php echo $current_page === 'profile.php' ? 'active' : ''; ?>">
+            Profile
         </a>
 
         <a href="../auth/logout.php">

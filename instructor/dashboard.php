@@ -179,6 +179,7 @@ function e($value) {
     <title>EssayIQ | Dashboard</title>
 
     <link rel="stylesheet" href="../assets/css/instructor.css">
+    <link rel="stylesheet" href="../assets/css/forum-entry.css">
 
     <style>
         .dashboard-sections {
@@ -491,6 +492,12 @@ function e($value) {
 
                 <a href="submissions.php" class="action">
                     View Submissions →
+                </a>
+
+                <a href="../forum/index.php" class="forum-entry-3d">
+                    <span class="forum-entry-icon" aria-hidden="true">&#128172;</span>
+                    <span><strong>EssayIQ Community Forum</strong><small>Connect with students and instructors.</small></span>
+                    <span class="forum-entry-arrow" aria-hidden="true">&#8594;</span>
                 </a>
 
             </div>

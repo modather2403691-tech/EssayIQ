@@ -59,6 +59,8 @@ try {
         }
     }
 
+    $forumNotifications = forum_load_notifications($db, forum_user_id());
+
     // Close the connection after loading the form or handling invalid input.
     $db->close();
 } catch (Throwable $e) {
@@ -90,18 +92,7 @@ function create_post_h($value): string
 </head>
 <body class="create-post-page">
 
-<nav class="forum-navbar">
-    <div class="forum-brand">
-        <img src="../assets/images/EssayIQ AI Grading Logo.png"
-             alt="EssayIQ Logo" class="forum-brand-logo">
-    </div>
-
-    <div class="forum-nav-links">
-        <a href="../index.php">Home</a>
-        <a href="index.php" class="active">Forum</a>
-        <a href="../auth/logout.php">Logout</a>
-    </div>
-</nav>
+<?php require __DIR__ . '/_navbar.php'; ?>
 
 <main class="post-page-container">
     <a href="index.php" class="back-to-forum">← Back to Forum</a>

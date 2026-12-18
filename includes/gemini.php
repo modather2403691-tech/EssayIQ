@@ -2,8 +2,15 @@
 /** Call Gemini generateContent and require schema-conforming JSON output. */
 function essayiq_gemini_evaluate(array $submission, bool $includeRevision = false, array $previousFeedback = []): array
 {
-    $apiKey = getenv('ESSAYIQ_GEMINI_API_KEY') ?: '';
-    $model = getenv('ESSAYIQ_GEMINI_MODEL') ?: 'gemini-3.1-flash-lite';
+    if (is_file(__DIR__ . '/config.local.php')) {
+        require_once __DIR__ . '/config.local.php';
+    }
+    $apiKey = getenv('ESSAYIQ_GEMINI_API_KEY') ?: (defined('ESSAYIQ_GEMINI_API_KEY') ? (string) ESSAYIQ_GEMINI_API_KEY : '');
+    $apiKey = trim($apiKey);
+    $model = getenv('ESSAYIQ_GEMINI_MODEL') ?: (defined('ESSAYIQ_GEMINI_MODEL') ? (string) ESSAYIQ_GEMINI_MODEL : 'gemini-3.5-flash-lite');
+    if ($apiKey === 'PASTE_YOUR_NEW_KEY_HERE') {
+        throw new RuntimeException('Replace the Gemini API key placeholder in includes/config.local.php with a valid key.');
+    }
     if ($apiKey === '') {
         throw new RuntimeException('Gemini is not configured. Add ESSAYIQ_GEMINI_API_KEY on this computer.');
     }
@@ -93,7 +100,9 @@ function essayiq_gemini_evaluate(array $submission, bool $includeRevision = fals
         ],
     ];
 
-    $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+    // ESSAYIQ_GEMINI_BASE_URL is optional (testing/proxies); the default is Google's API.
+    $baseUrl = rtrim(getenv('ESSAYIQ_GEMINI_BASE_URL') ?: 'https://generativelanguage.googleapis.com/v1beta', '/');
+    $url = $baseUrl . '/models/' . rawurlencode($model) . ':generateContent';
     $curl = curl_init($url);
     curl_setopt_array($curl, [
         CURLOPT_POST => true,

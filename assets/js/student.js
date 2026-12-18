@@ -134,7 +134,7 @@ if (essayForm) {
       : Boolean(essayText && essayText.value.trim());
     submitButton.disabled = !(
       assignmentSelect && assignmentSelect.value &&
-      titleInput && titleInput.value.trim() &&
+      (!titleInput || titleInput.value.trim()) &&
       agreeInput && agreeInput.checked &&
       hasEssay
     );
