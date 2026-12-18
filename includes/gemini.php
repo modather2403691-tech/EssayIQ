@@ -7,7 +7,7 @@ function essayiq_gemini_evaluate(array $submission, bool $includeRevision = fals
     }
     $apiKey = getenv('ESSAYIQ_GEMINI_API_KEY') ?: (defined('ESSAYIQ_GEMINI_API_KEY') ? (string) ESSAYIQ_GEMINI_API_KEY : '');
     $apiKey = trim($apiKey);
-    $model = getenv('ESSAYIQ_GEMINI_MODEL') ?: (defined('ESSAYIQ_GEMINI_MODEL') ? (string) ESSAYIQ_GEMINI_MODEL : 'gemini-3.5-flash-lite');
+    $model = getenv('ESSAYIQ_GEMINI_MODEL') ?: (defined('ESSAYIQ_GEMINI_MODEL') ? (string) ESSAYIQ_GEMINI_MODEL : 'gemini-3.1-flash-lite');
     if ($apiKey === 'PASTE_YOUR_NEW_KEY_HERE') {
         throw new RuntimeException('Replace the Gemini API key placeholder in includes/config.local.php with a valid key.');
     }
@@ -103,23 +103,33 @@ function essayiq_gemini_evaluate(array $submission, bool $includeRevision = fals
     // ESSAYIQ_GEMINI_BASE_URL is optional (testing/proxies); the default is Google's API.
     $baseUrl = rtrim(getenv('ESSAYIQ_GEMINI_BASE_URL') ?: 'https://generativelanguage.googleapis.com/v1beta', '/');
     $url = $baseUrl . '/models/' . rawurlencode($model) . ':generateContent';
-    $curl = curl_init($url);
-    curl_setopt_array($curl, [
-        CURLOPT_POST => true,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER => [
-            'x-goog-api-key: ' . $apiKey,
-            'Content-Type: application/json',
-        ],
-        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-        CURLOPT_CONNECTTIMEOUT => 15,
-        CURLOPT_TIMEOUT => 150,
-    ]);
-    $responseBody = curl_exec($curl);
-    $curlError = curl_error($curl);
-    $curlErrorCode = curl_errno($curl);
-    $httpStatus = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-    curl_close($curl);
+    $maxAttempts = 3;
+    for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_POST => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => [
+                'x-goog-api-key: ' . $apiKey,
+                'Content-Type: application/json',
+            ],
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            CURLOPT_CONNECTTIMEOUT => 15,
+            CURLOPT_TIMEOUT => 150,
+        ]);
+        $responseBody = curl_exec($curl);
+        $curlError = curl_error($curl);
+        $curlErrorCode = curl_errno($curl);
+        $httpStatus = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        curl_close($curl);
+
+        if ($responseBody === false || $httpStatus !== 503 || $attempt === $maxAttempts) {
+            break;
+        }
+
+        error_log('EssayIQ Gemini returned HTTP 503; retrying request (' . ($attempt + 1) . '/' . $maxAttempts . ').');
+        usleep((int) (1000000 * (2 ** ($attempt - 1)) + random_int(0, 250000)));
+    }
 
     if ($responseBody === false) {
         error_log('EssayIQ Gemini request failed: ' . $curlError);
@@ -136,7 +146,7 @@ function essayiq_gemini_evaluate(array $submission, bool $includeRevision = fals
             : ($httpStatus === 429
                 ? 'Gemini free-tier limit reached. Try again later or check your AI Studio usage limits.'
                 : ($httpStatus === 503
-                    ? 'Gemini is temporarily experiencing high demand. Please wait a moment and try again.'
+                    ? 'Gemini is still experiencing high demand after automatic retries. Please wait a moment and try again.'
                     : 'Gemini could not complete this review. Check the key, model, and project access.')));
     }
 

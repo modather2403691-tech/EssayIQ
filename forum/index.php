@@ -318,6 +318,6 @@ try {
 </main>
 
 <!-- Load the JavaScript for searching and filtering forum posts. -->
-<script src="../assets/js/forum.js"></script>
+<script src="../assets/js/forum.js?v=2"></script>
 </body>
 </html>

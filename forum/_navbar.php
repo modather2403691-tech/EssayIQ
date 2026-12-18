@@ -3,7 +3,7 @@ $forumNotifications = $forumNotifications ?? ['items' => [], 'unread' => 0];
 $forumRole = (string) ($_SESSION['user_role'] ?? '');
 $forumRole = in_array($forumRole, ['student', 'instructor', 'admin'], true) ? $forumRole : '';
 ?>
-<nav class="forum-navbar" aria-label="Forum navigation">
+<nav class="forum-navbar<?= $forumRole === 'instructor' ? ' forum-navbar-instructor' : '' ?>" aria-label="Forum navigation">
     <a class="forum-brand" href="index.php" aria-label="EssayIQ forum home">
         <img src="../assets/images/EssayIQ AI Grading Logo.png" alt="EssayIQ" class="forum-brand-logo">
     </a>
@@ -12,6 +12,14 @@ $forumRole = in_array($forumRole, ['student', 'instructor', 'admin'], true) ? $f
             <div class="forum-nav-links">
         <?php if ($forumRole !== ''): ?>
             <a href="../<?= forum_h($forumRole) ?>/dashboard.php">Dashboard</a>
+        <?php endif; ?>
+        <?php if ($forumRole === 'instructor'): ?>
+            <a href="../instructor/courses.php">Courses</a>
+            <a href="../instructor/create-assignment.php">Assignments</a>
+            <a href="../instructor/submissions.php">Submissions</a>
+            <a href="../instructor/analytics.php">Analytics</a>
+            <a href="../instructor/grading-criteria.php">Grading Criteria</a>
+            <a href="../instructor/profile.php">Profile</a>
         <?php endif; ?>
         <a href="index.php" class="active">Forum</a>
         <?php if (forum_user_id()): ?>

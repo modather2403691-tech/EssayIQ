@@ -501,6 +501,6 @@ try {
 </main>
 
 <!-- Load the shared forum JavaScript. -->
-<script src="../assets/js/forum.js"></script>
+<script src="../assets/js/forum.js?v=2"></script>
 </body>
 </html>
