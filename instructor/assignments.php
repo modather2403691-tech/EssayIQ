@@ -11,8 +11,9 @@ if (
     exit;
 }
 
-$conn = new mysqli("localhost", "root", "", "essayiq");
+require_once __DIR__ . '/../includes/database.php';
 
+$db = $conn;
 if ($conn->connect_error) {
     die("Database connection failed.");
 }

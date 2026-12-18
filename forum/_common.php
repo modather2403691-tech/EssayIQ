@@ -14,16 +14,9 @@ function forum_db(): mysqli
     // Let this file check query errors and show its own readable messages.
     mysqli_report(MYSQLI_REPORT_OFF);
 
-    // Local XAMPP database connection settings.
-    $db = new mysqli('localhost', 'root', '', 'essayiq');
+    require_once __DIR__ . '/../includes/database.php';
 
-    // Stop if PHP could not connect to the database.
-    if ($db->connect_error) {
-        throw new RuntimeException('Could not connect to the EssayIQ database.');
-    }
-
-    // Use UTF-8 for names and forum text.
-    $db->set_charset('utf8mb4');
+$db = $conn;
 
     // Create each forum table if it does not already exist.
     $tables = [

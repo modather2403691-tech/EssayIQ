@@ -5,7 +5,7 @@ essayiq_start_session();
 require_once __DIR__ . '/../includes/google-oauth.php';
 $googleOAuthEnabled = essayiq_google_oauth_config() !== null;
 
-require_once __DIR__ . "/../includes/db.php";
+require_once __DIR__ . "/../includes/database.php";
 
 $error = "";
 $name = "";
